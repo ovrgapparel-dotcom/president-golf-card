@@ -1,7 +1,12 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
 export function SiteHeader() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
     <header className="topbar">
       <div className="container topbar-inner">
@@ -21,6 +26,8 @@ export function SiteHeader() {
             <span className="brand-subtitle">Yamoussoukro · Côte d’Ivoire</span>
           </div>
         </Link>
+
+        {/* Desktop navigation */}
         <nav className="header-nav" aria-label="Navigation principale">
           <Link href="/round/new" className="nav-link">Nouvelle partie</Link>
           <Link href="/course" className="nav-link">Parcours 3D</Link>
@@ -35,7 +42,54 @@ export function SiteHeader() {
             📖 Guide PDF
           </a>
         </nav>
+
+        {/* Mobile menu toggle */}
+        <button
+          type="button"
+          className="mobile-menu-btn"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label={mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-expanded={mobileMenuOpen}
+        >
+          <span>{mobileMenuOpen ? "✕" : "☰"}</span>
+        </button>
       </div>
+
+      {/* Mobile navigation drawer */}
+      {mobileMenuOpen && (
+        <nav className="mobile-nav-menu" aria-label="Navigation mobile">
+          <Link
+            href="/round/new"
+            className="mobile-nav-link"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            ⛳ Nouvelle partie
+          </Link>
+          <Link
+            href="/course"
+            className="mobile-nav-link"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            🌐 Parcours 3D
+          </Link>
+          <Link
+            href="/round"
+            className="mobile-nav-link"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            📋 Mes parties
+          </Link>
+          <a
+            href="/guide-utilisateur-president-golf.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mobile-nav-link mobile-nav-guide"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            📖 Guide Utilisateur (PDF)
+          </a>
+        </nav>
+      )}
     </header>
   );
 }
