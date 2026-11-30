@@ -104,7 +104,7 @@ export default function HomePage() {
                 <div className="gallery-img-wrap">
                   <Image
                     src="/images/golf-lake-green.jpg"
-                    alt="Trou n°12 en bordure de lac au President Golf"
+                    alt="Golfeurs en voiturette sur le parcours du President Golf"
                     fill
                     sizes="(max-width: 768px) 100vw, 33vw"
                     className="gallery-img"
