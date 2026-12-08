@@ -10,7 +10,6 @@ import {
   ClipboardList,
   FileText,
   Flag,
-  KeyRound,
   LogIn,
   LogOut,
   Mail,
@@ -134,17 +133,6 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
     setProfile(auth.profile);
     saveMemberProfile(auth.profile);
     refreshMemberHistory(auth.profile);
-  }
-
-  function handleDemoSignIn() {
-    const existing = loadMemberProfile();
-    const updated: MemberProfile = {
-      ...existing,
-      signedIn: true,
-    };
-    setProfile(updated);
-    saveMemberProfile(updated);
-    refreshMemberHistory();
   }
 
   function handleSignOut() {
@@ -294,15 +282,6 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
                 >
                   <LogIn size={16} strokeWidth={2} />
                   <span>Accéder à mon Espace Membre</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-icon"
-                  style={{ justifyContent: "center" }}
-                  onClick={handleDemoSignIn}
-                >
-                  <KeyRound size={16} strokeWidth={1.8} />
-                  <span>Accès Rapide · Membre Démo ({DEFAULT_MEMBER_PROFILE.id})</span>
                 </button>
               </div>
             </form>
