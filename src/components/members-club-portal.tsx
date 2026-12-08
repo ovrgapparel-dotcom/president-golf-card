@@ -8,6 +8,7 @@ import {
   Building2,
   CalendarClock,
   ClipboardList,
+  FileText,
   Flag,
   KeyRound,
   LogIn,
@@ -15,7 +16,9 @@ import {
   Newspaper,
   Pencil,
   PlayCircle,
+  Settings,
   ShieldCheck,
+  ShoppingBag,
   Trophy,
   UserCheck,
   X,
@@ -26,6 +29,8 @@ import {
   DEFAULT_MEMBER_PROFILE,
   TEE_TIME_SLOTS,
   UPCOMING_TOURNAMENTS,
+  formatFcfa,
+  loadAdminRegistry,
   loadBoutiqueOrders,
   loadHotelRequests,
   loadMemberProfile,
@@ -34,9 +39,12 @@ import {
   saveMemberProfile,
   saveTeeBookings,
   saveTournamentRegs,
+  type ClubNewsItem,
+  type MemberOrderRecord,
   type MemberProfile,
   type TeeTimeBooking,
 } from "@/lib/members-club";
+import { openBrandedInvoicePdf } from "@/lib/invoice-pdf";
 import { getRounds } from "@/lib/round-storage";
 import type { LocalRound } from "@/lib/types";
 import { HotelBoutiqueHub } from "@/components/hotel-boutique-hub";
@@ -59,7 +67,8 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
   // Persistent user history state
   const [savedRounds, setSavedRounds] = useState<LocalRound[]>([]);
   const [hotelReqCount, setHotelReqCount] = useState(0);
-  const [boutiqueOrderCount, setBoutiqueOrderCount] = useState(0);
+  const [boutiqueOrders, setBoutiqueOrders] = useState<MemberOrderRecord[]>([]);
+  const [clubNews, setClubNews] = useState<ClubNewsItem[]>(CLUB_NEWS);
 
   // Tee-Time booking form
   const [bookingDate, setBookingDate] = useState("2026-12-12");
@@ -79,7 +88,8 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
     setRegisteredIds(loadTournamentRegs());
     setSavedRounds(getRounds());
     setHotelReqCount(loadHotelRequests().length);
-    setBoutiqueOrderCount(loadBoutiqueOrders().length);
+    setBoutiqueOrders(loadBoutiqueOrders());
+    setClubNews(loadAdminRegistry().news);
   }
 
   useEffect(() => {
@@ -300,10 +310,16 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
             <span className="muted small">· {profile.id} · {profile.tier}</span>
           </div>
         </div>
-        <button type="button" className="btn btn-outline small btn-icon" onClick={handleSignOut}>
-          <LogOut size={14} strokeWidth={2} />
-          <span>Se déconnecter</span>
-        </button>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <Link href="/admin" className="btn btn-outline small btn-icon">
+            <Settings size={14} strokeWidth={2} />
+            <span>Administration</span>
+          </Link>
+          <button type="button" className="btn btn-outline small btn-icon" onClick={handleSignOut}>
+            <LogOut size={14} strokeWidth={2} />
+            <span>Se déconnecter</span>
+          </button>
+        </div>
       </div>
 
       {/* Unified Ecosystem Tab Navigation */}
@@ -509,7 +525,7 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
                     <div className="stat">
                       <span className="muted small">Hôtel / Boutique</span>
                       <strong>
-                        {hotelReqCount} / {boutiqueOrderCount}
+                        {hotelReqCount} / {boutiqueOrders.length}
                       </strong>
                     </div>
                   </div>
@@ -569,6 +585,65 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
                     >
                       {r.status === "SUBMITTED" ? "Voir résumé" : "Reprendre"}
                     </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Account Purchase History & Branded PDF Invoices */}
+          <div className="panel stack">
+            <div className="row" style={{ flexWrap: "wrap" }}>
+              <div className="row" style={{ gap: 8 }}>
+                <ShoppingBag size={18} strokeWidth={1.9} className="luxury-svg-icon" />
+                <h3 style={{ margin: 0 }}>
+                  Historique des Achats &amp; Factures ({boutiqueOrders.length})
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="btn btn-outline small"
+                onClick={() => setActiveTab("services")}
+              >
+                Commander au Pro-Shop
+              </button>
+            </div>
+
+            {boutiqueOrders.length === 0 ? (
+              <p className="muted" style={{ margin: 0 }}>
+                Aucun achat Pro-Shop ou Partenaire enregistré pour le moment. Vos factures PDF et
+                suivis de retrait apparaîtront ici.
+              </p>
+            ) : (
+              <div className="stack">
+                {boutiqueOrders.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="booking-item-card row"
+                    style={{ flexWrap: "wrap", gap: 12 }}
+                  >
+                    <div className="stack" style={{ gap: 4 }}>
+                      <div className="row" style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                        <span className="gallery-tag">{ord.invoiceNumber}</span>
+                        <span className="badge-verified">{ord.pickup.status}</span>
+                      </div>
+                      <strong>{ord.items.map((i) => `${i.qty}× ${i.name}`).join(" · ")}</strong>
+                      <div className="muted small">
+                        Retrait : {ord.pickup.location} · {ord.pickup.date} ({ord.pickup.timeSlot}) ·{" "}
+                        {ord.billing.paymentMethod}
+                      </div>
+                    </div>
+                    <div className="row" style={{ gap: 12 }}>
+                      <strong style={{ color: "var(--gold)" }}>{formatFcfa(ord.totalFcfa)}</strong>
+                      <button
+                        type="button"
+                        className="btn btn-gold small btn-icon"
+                        onClick={() => openBrandedInvoicePdf(ord)}
+                      >
+                        <FileText size={14} strokeWidth={2} />
+                        <span>Facture PDF</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -695,6 +770,65 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
               </div>
             )}
           </div>
+
+          {/* Account Purchase History & Branded PDF Invoices */}
+          <div className="panel stack">
+            <div className="row" style={{ flexWrap: "wrap" }}>
+              <div className="row" style={{ gap: 8 }}>
+                <ShoppingBag size={18} strokeWidth={1.9} className="luxury-svg-icon" />
+                <h3 style={{ margin: 0 }}>
+                  Historique des Achats &amp; Factures ({boutiqueOrders.length})
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="btn btn-outline small"
+                onClick={() => setActiveTab("services")}
+              >
+                Commander au Pro-Shop
+              </button>
+            </div>
+
+            {boutiqueOrders.length === 0 ? (
+              <p className="muted" style={{ margin: 0 }}>
+                Aucun achat Pro-Shop ou Partenaire enregistré pour le moment. Vos factures PDF et
+                suivis de retrait apparaîtront ici.
+              </p>
+            ) : (
+              <div className="stack">
+                {boutiqueOrders.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="booking-item-card row"
+                    style={{ flexWrap: "wrap", gap: 12 }}
+                  >
+                    <div className="stack" style={{ gap: 4 }}>
+                      <div className="row" style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                        <span className="gallery-tag">{ord.invoiceNumber}</span>
+                        <span className="badge-verified">{ord.pickup.status}</span>
+                      </div>
+                      <strong>{ord.items.map((i) => `${i.qty}× ${i.name}`).join(" · ")}</strong>
+                      <div className="muted small">
+                        Retrait : {ord.pickup.location} · {ord.pickup.date} ({ord.pickup.timeSlot}) ·{" "}
+                        {ord.billing.paymentMethod}
+                      </div>
+                    </div>
+                    <div className="row" style={{ gap: 12 }}>
+                      <strong style={{ color: "var(--gold)" }}>{formatFcfa(ord.totalFcfa)}</strong>
+                      <button
+                        type="button"
+                        className="btn btn-gold small btn-icon"
+                        onClick={() => openBrandedInvoicePdf(ord)}
+                      >
+                        <FileText size={14} strokeWidth={2} />
+                        <span>Facture PDF</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -801,7 +935,7 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
       {/* TAB 5: CLUBHOUSE NEWS & EVENTS (WITH THUMBNAILS & VIDEO FEATURES) */}
       {activeTab === "news" && (
         <div className="grid-3">
-          {CLUB_NEWS.map((item) => {
+          {clubNews.map((item) => {
             const isPlayingVideo = activeNewsVideoId === item.id && item.videoEmbedUrl;
             return (
               <article key={item.id} className="panel stack">

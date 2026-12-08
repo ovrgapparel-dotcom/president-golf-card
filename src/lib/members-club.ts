@@ -86,6 +86,18 @@ export type PartnerDemoItem = {
   activation: string;
   icon: string;
   image: string;
+  priceFcfa: number;
+  badge?: string;
+};
+
+export type PartnerBrand = {
+  id: string;
+  name: string;
+  sector: string;
+  tagline: string;
+  monogram: string;
+  redirectUrl: string;
+  active: boolean;
 };
 
 export type HotelBookingRequest = {
@@ -333,50 +345,117 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
   {
     id: "demo-fer",
     category: "Mode et équipement golf",
-    title: "Fer de démonstration",
-    activation: "Essai gratuit au practice",
+    title: "Fer Forgé Edition Privilège",
+    activation: "Essai gratuit au practice · Remise membre",
     icon: "🏌️",
     image: "/images/partners/demo-fer.jpg",
+    priceFcfa: 145000,
+    badge: "Pro-Fitting",
   },
   {
     id: "demo-montre",
     category: "Montres et accessoires",
-    title: "Montre chronographe",
-    activation: "Trophée du trou n° 18",
+    title: "Montre Chronographe Heritage",
+    activation: "Trophée du trou n° 18 · Série numérotée",
     icon: "⌚",
     image: "/images/partners/demo-montre.jpg",
+    priceFcfa: 385000,
+    badge: "Édition Limitée",
   },
   {
     id: "demo-polo",
     category: "Mode golf",
-    title: "Polo de club",
-    activation: "Offre exclusive membres",
+    title: "Polo Signature Ivoire & Or",
+    activation: "Offre exclusive membres · Coton technique",
     icon: "👕",
     image: "/images/partners/demo-polo.jpg",
+    priceFcfa: 52000,
+    badge: "Nouvelle Collection",
   },
   {
     id: "demo-berline",
     category: "Automobile et mobilité",
-    title: "Berline de prestige",
-    activation: "Essai routier & trou sponsorisé",
+    title: "Pack Expérience Berline VIP",
+    activation: "Essai routier privé & journée chauffeur au Club",
     icon: "🚘",
     image: "/images/partners/demo-berline.jpg",
+    priceFcfa: 195000,
+    badge: "Expérience VIP",
   },
   {
     id: "demo-gastronomie",
     category: "Gastronomie et boissons premium",
-    title: "Sélection signature",
-    activation: "Dégustation au clubhouse",
+    title: "Coffret Dégustation Signature",
+    activation: "Retrait cave du Club House · Accord mets",
     icon: "🍷",
     image: "/images/partners/demo-gastronomie.jpg",
+    priceFcfa: 68000,
   },
   {
     id: "demo-telecom",
     category: "Télécoms et technologie",
-    title: "Smartphone connecté",
-    activation: "Zone Wi-Fi & démonstration",
+    title: "Pack Golf Connecté & Télémétrie",
+    activation: "Zone Wi-Fi & application parcours incluse",
     icon: "📱",
     image: "/images/partners/demo-telecom.jpg",
+    priceFcfa: 115000,
+  },
+];
+
+export const PARTNER_BRANDS: PartnerBrand[] = [
+  {
+    id: "partner-sonapie",
+    name: "Hôtel Président · SONAPIE",
+    sector: "Hospitalité 5 Étoiles",
+    tagline: "Suites panoramiques & privilèges hôteliers officiels",
+    monogram: "HP",
+    redirectUrl: "https://www.hotelpresident.ci/reservation",
+    active: true,
+  },
+  {
+    id: "partner-banque",
+    name: "Banque Privée Éburnie",
+    sector: "Banque & Services Financiers",
+    tagline: "Gestion patrimoniale & sponsoring Coupe du Président",
+    monogram: "BP",
+    redirectUrl: "https://www.presidentgolf-yamoussoukro.ci/#partenaires",
+    active: true,
+  },
+  {
+    id: "partner-auto",
+    name: "Prestige Motors CI",
+    sector: "Automobile & Mobilité",
+    tagline: "Flotte berlines VIP & navettes aéroport Yamoussoukro",
+    monogram: "PM",
+    redirectUrl: "https://www.presidentgolf-yamoussoukro.ci/#partenaires",
+    active: true,
+  },
+  {
+    id: "partner-horlogerie",
+    name: "Maison Chronos Abidjan",
+    sector: "Montres & Accessoires",
+    tagline: "Chronographes officiels & trophée du Trou n° 18",
+    monogram: "MC",
+    redirectUrl: "https://www.presidentgolf-yamoussoukro.ci/#partenaires",
+    active: true,
+  },
+  {
+    id: "partner-telecom",
+    name: "Ivoire Fibre & Connect",
+    sector: "Télécoms & Technologie",
+    tagline: "Couverture fibre haut débit au Club House & télémétrie",
+    monogram: "IF",
+    redirectUrl: "https://www.presidentgolf-yamoussoukro.ci/#partenaires",
+    active: true,
+  },
+  {
+    id: "partner-gastronomie",
+    name: "Les Caves du Lac",
+    sector: "Gastronomie & Grands Crus",
+    tagline: "Dégustations privées & dîners de gala au Salon Panoramic",
+    monogram: "CL",
+    redirectUrl: "https://www.presidentgolf-yamoussoukro.ci/#partenaires",
+    active: true,
   },
 ];
 
@@ -389,12 +468,68 @@ const KEYS = {
   boutiqueCart: "pgmc_boutique_cart_v1",
 } as const;
 
+export type OrderBillingInfo = {
+  fullName: string;
+  email: string;
+  phone: string;
+  paymentMethod: "Compte Membre" | "Paiement au Club House" | "Mobile Money";
+};
+
+export type OrderPickupInfo = {
+  location: "Pro-Shop · Club House" | "Réception Hôtel Président";
+  date: string;
+  timeSlot: string;
+  status: "En préparation" | "Prêt pour retrait" | "Retiré";
+};
+
 export type MemberOrderRecord = {
   id: string;
-  items: { name: string; qty: number; priceFcfa: number }[];
+  invoiceNumber: string;
+  memberId: string;
+  memberName: string;
+  items: { id?: string; name: string; qty: number; priceFcfa: number }[];
   totalFcfa: number;
+  billing: OrderBillingInfo;
+  pickup: OrderPickupInfo;
   createdAt: string;
 };
+
+export type CatalogEntry = {
+  id: string;
+  name: string;
+  category: string;
+  priceFcfa: number;
+  image: string;
+  source: "boutique" | "partenaire";
+};
+
+export function getAllCatalogProducts(): CatalogEntry[] {
+  const boutique: CatalogEntry[] = BOUTIQUE_PRODUCTS.map((p) => ({
+    id: p.id,
+    name: p.name,
+    category: p.category,
+    priceFcfa: p.priceFcfa,
+    image: p.image,
+    source: "boutique",
+  }));
+  const partners: CatalogEntry[] = PARTNER_PRODUCT_DEMOS.map((d) => ({
+    id: d.id,
+    name: d.title,
+    category: d.category,
+    priceFcfa: d.priceFcfa,
+    image: d.image,
+    source: "partenaire",
+  }));
+  return [...boutique, ...partners];
+}
+
+export function generateInvoiceNumber(seqHint?: number): string {
+  const year = new Date().getFullYear();
+  const suffix = seqHint
+    ? String(seqHint).padStart(4, "0")
+    : String(Math.floor(1000 + Math.random() * 8999));
+  return `FAC-PGMC-${year}-${suffix}`;
+}
 
 function scopedKey(baseKey: string): string {
   if (typeof window === "undefined") return baseKey;
@@ -486,11 +621,39 @@ export function saveBoutiqueCart(cart: Record<string, number>): void {
   window.localStorage.setItem(scopedKey(KEYS.boutiqueCart), JSON.stringify(cart));
 }
 
+export function normalizeOrderRecord(raw: Partial<MemberOrderRecord> & { id: string; items: { id?: string; name: string; qty: number; priceFcfa: number }[]; totalFcfa: number; createdAt: string }): MemberOrderRecord {
+  return {
+    id: raw.id,
+    invoiceNumber: raw.invoiceNumber || `FAC-PGMC-2026-${raw.id.slice(-4).toUpperCase()}`,
+    memberId: raw.memberId || DEFAULT_MEMBER_PROFILE.id,
+    memberName: raw.memberName || DEFAULT_MEMBER_PROFILE.fullName,
+    items: raw.items || [],
+    totalFcfa: raw.totalFcfa || 0,
+    billing: raw.billing || {
+      fullName: raw.memberName || DEFAULT_MEMBER_PROFILE.fullName,
+      email: DEFAULT_MEMBER_PROFILE.email,
+      phone: "+225 07 00 00 00 00",
+      paymentMethod: "Paiement au Club House",
+    },
+    pickup: raw.pickup || {
+      location: "Pro-Shop · Club House",
+      date: new Date(raw.createdAt || Date.now()).toISOString().slice(0, 10),
+      timeSlot: "10:00 - 12:00",
+      status: "En préparation",
+    },
+    createdAt: raw.createdAt || new Date().toISOString(),
+  };
+}
+
 export function loadBoutiqueOrders(): MemberOrderRecord[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(scopedKey("pgmc_boutique_orders_v1"));
-    return raw ? (JSON.parse(raw) as MemberOrderRecord[]) : [];
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Partial<MemberOrderRecord>[];
+    return parsed
+      .filter((x): x is Partial<MemberOrderRecord> & { id: string; items: { name: string; qty: number; priceFcfa: number }[]; totalFcfa: number; createdAt: string } => Boolean(x && x.id))
+      .map(normalizeOrderRecord);
   } catch {
     return [];
   }
@@ -499,4 +662,219 @@ export function loadBoutiqueOrders(): MemberOrderRecord[] {
 export function saveBoutiqueOrders(orders: MemberOrderRecord[]): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(scopedKey("pgmc_boutique_orders_v1"), JSON.stringify(orders));
+}
+
+/* ========================================================
+   ADMIN BACKEND & PLATFORM MAINTENANCE REGISTRY
+   ======================================================== */
+export type AdminMemberRecord = {
+  id: string;
+  fullName: string;
+  email: string;
+  handicapIndex: number;
+  tier: MemberProfile["tier"];
+  homeTee: MemberProfile["homeTee"];
+  status: "Actif" | "Suspendu" | "En attente";
+  memberSince: string;
+  validThru: string;
+};
+
+export type AdminRegistry = {
+  members: AdminMemberRecord[];
+  news: ClubNewsItem[];
+  partners: PartnerBrand[];
+};
+
+const DEFAULT_ADMIN_MEMBERS: AdminMemberRecord[] = [
+  {
+    id: DEFAULT_MEMBER_PROFILE.id,
+    fullName: DEFAULT_MEMBER_PROFILE.fullName,
+    email: DEFAULT_MEMBER_PROFILE.email,
+    handicapIndex: DEFAULT_MEMBER_PROFILE.handicapIndex,
+    tier: DEFAULT_MEMBER_PROFILE.tier,
+    homeTee: DEFAULT_MEMBER_PROFILE.homeTee,
+    status: "Actif",
+    memberSince: DEFAULT_MEMBER_PROFILE.memberSince,
+    validThru: DEFAULT_MEMBER_PROFILE.validThru,
+  },
+  {
+    id: "PGMC-011",
+    fullName: "Adama Ouattara",
+    email: "a.ouattara@presidentgolf-yamoussoukro.ci",
+    handicapIndex: 4.2,
+    tier: "Membre Fondateur · Or",
+    homeTee: "Blancs",
+    status: "Actif",
+    memberSince: "2018",
+    validThru: "12/2027",
+  },
+  {
+    id: "PGMC-019",
+    fullName: "Moussa Bamba",
+    email: "m.bamba@presidentgolf-yamoussoukro.ci",
+    handicapIndex: 7.8,
+    tier: "Membre Privilège",
+    homeTee: "Blancs",
+    status: "Actif",
+    memberSince: "2020",
+    validThru: "12/2027",
+  },
+  {
+    id: "PGMC-027",
+    fullName: "Salif Koné",
+    email: "s.kone@presidentgolf-yamoussoukro.ci",
+    handicapIndex: 9.5,
+    tier: "Membre Privilège",
+    homeTee: "Jaunes",
+    status: "Actif",
+    memberSince: "2021",
+    validThru: "12/2026",
+  },
+  {
+    id: "PGMC-058",
+    fullName: "Eliane Diallo",
+    email: "e.diallo@presidentgolf-yamoussoukro.ci",
+    handicapIndex: 13.0,
+    tier: "Membre Résident",
+    homeTee: "Bleus",
+    status: "Actif",
+    memberSince: "2023",
+    validThru: "12/2026",
+  },
+];
+
+const ADMIN_REGISTRY_KEY = "pgmc_admin_registry_v1";
+
+export function loadAdminRegistry(): AdminRegistry {
+  const fallback: AdminRegistry = {
+    members: DEFAULT_ADMIN_MEMBERS,
+    news: CLUB_NEWS,
+    partners: PARTNER_BRANDS,
+  };
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(ADMIN_REGISTRY_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<AdminRegistry>;
+    return {
+      members: parsed.members?.length ? parsed.members : DEFAULT_ADMIN_MEMBERS,
+      news: parsed.news?.length ? parsed.news : CLUB_NEWS,
+      partners: parsed.partners?.length ? parsed.partners : PARTNER_BRANDS,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveAdminRegistry(registry: AdminRegistry): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(ADMIN_REGISTRY_KEY, JSON.stringify(registry));
+}
+
+export type AdminScopedOrder = {
+  storageKey: string;
+  order: MemberOrderRecord;
+};
+
+export function loadAllOrdersForAdmin(): AdminScopedOrder[] {
+  if (typeof window === "undefined") return [];
+  const results: AdminScopedOrder[] = [];
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i);
+    if (k && k.startsWith("pgmc_boutique_orders_v1")) {
+      try {
+        const raw = window.localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as Partial<MemberOrderRecord>[];
+        for (const item of parsed) {
+          if (item && item.id) {
+            results.push({
+              storageKey: k,
+              order: normalizeOrderRecord(
+                item as Partial<MemberOrderRecord> & {
+                  id: string;
+                  items: { name: string; qty: number; priceFcfa: number }[];
+                  totalFcfa: number;
+                  createdAt: string;
+                }
+              ),
+            });
+          }
+        }
+      } catch {
+        // ignore malformed storage entry
+      }
+    }
+  }
+  return results.sort((a, b) => b.order.createdAt.localeCompare(a.order.createdAt));
+}
+
+export function updateOrderPickupStatusInStorage(
+  storageKey: string,
+  orderId: string,
+  status: OrderPickupInfo["status"]
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Partial<MemberOrderRecord>[];
+    const updated = parsed.map((o) => {
+      if (o?.id !== orderId) return o;
+      const norm = normalizeOrderRecord(
+        o as Partial<MemberOrderRecord> & {
+          id: string;
+          items: { name: string; qty: number; priceFcfa: number }[];
+          totalFcfa: number;
+          createdAt: string;
+        }
+      );
+      return { ...norm, pickup: { ...norm.pickup, status } };
+    });
+    window.localStorage.setItem(storageKey, JSON.stringify(updated));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadAllBookingsForAdmin(): { storageKey: string; booking: TeeTimeBooking }[] {
+  if (typeof window === "undefined") return [];
+  const results: { storageKey: string; booking: TeeTimeBooking }[] = [];
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i);
+    if (k && k.startsWith(KEYS.bookings)) {
+      try {
+        const raw = window.localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as TeeTimeBooking[];
+        for (const b of parsed) {
+          if (b?.id) results.push({ storageKey: k, booking: b });
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+  return results.sort((a, b) => b.booking.createdAt.localeCompare(a.booking.createdAt));
+}
+
+export function loadAllHotelRequestsForAdmin(): { storageKey: string; request: HotelBookingRequest }[] {
+  if (typeof window === "undefined") return [];
+  const results: { storageKey: string; request: HotelBookingRequest }[] = [];
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i);
+    if (k && k.startsWith(KEYS.hotelRequests)) {
+      try {
+        const raw = window.localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as HotelBookingRequest[];
+        for (const r of parsed) {
+          if (r?.id) results.push({ storageKey: k, request: r });
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+  return results.sort((a, b) => b.request.createdAt.localeCompare(a.request.createdAt));
 }
