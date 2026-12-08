@@ -14,15 +14,15 @@ export default function HomePage() {
       <main className="main-content">
         {/* Luxury Hero Banner */}
         <PageHeroBanner
-          eyebrow="Club Privé de Prestige · Fondé en 1979"
+          eyebrow="Golf. Hospitalité. Business. Lifestyle. · Fondé en 1979"
           title="President Golf"
           titleHighlight="Members Club"
-          description="Portail officiel des membres à Yamoussoukro : carte de membre digitale, réservation de départs, tournois, Hôtel Président (SONAPIE), Pro-Shop et carte de score GPS/3D."
+          description="Au-delà du jeu : portail officiel des membres à Yamoussoukro, carte de score digitale, réservation de départs, tournois, visites 3D Hôtel Président (SONAPIE) et écosystème partenaires."
           bgImage="/images/hero-tee-hotel.jpg"
-          badge="MEMBERS CLUB · PAR 72"
+          badge="MEMBERS CLUB · BEYOND THE GAME"
         >
           <Link className="btn btn-gold" href="/club">
-            🪪 Espace Membre
+            👤 Espace Membre
           </Link>
           <Link className="btn btn-outline-white" href="/services">
             🏨 Hôtel &amp; Boutique
@@ -170,7 +170,7 @@ export default function HomePage() {
             </div>
 
             <div className="panel luxury-panel">
-              <div className="luxury-icon-wrap">🪪</div>
+              <div className="luxury-icon-wrap">👤</div>
               <h3 style={{ fontSize: 20, marginTop: 12 }}>Portail Members Club</h3>
               <p className="muted" style={{ marginTop: 8 }}>
                 Carte digitale, suivi de votre index WHS, réservation de départs, classement du

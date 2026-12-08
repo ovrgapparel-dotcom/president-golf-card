@@ -103,7 +103,7 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
           className={`club-tab-btn ${activeTab === "profile" ? "active" : ""}`}
           onClick={() => setActiveTab("profile")}
         >
-          🪪 Carte &amp; Profil Membre
+          👤 Carte &amp; Profil Membre
         </button>
         <button
           type="button"

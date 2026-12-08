@@ -14,8 +14,11 @@ export default function ServicesPage() {
         badge="PRIVILÈGES MEMBRES · SONAPIE"
       >
         <Link className="btn btn-gold" href="/club">
-          🪪 Espace Membre
+          👤 Espace Membre
         </Link>
+        <a className="btn btn-outline-white" href="#visite-chambres">
+          🏨 Visite 3D Chambres
+        </a>
         <a className="btn btn-outline-white" href="#boutique">
           🛍️ Voir la Boutique
         </a>

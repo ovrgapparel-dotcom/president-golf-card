@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import {
   BOUTIQUE_PRODUCTS,
+  HOTEL_RESERVATION_INFO,
+  HOTEL_ROOM_TOURS,
   HOTEL_SERVICES,
+  PARTNER_PRODUCT_DEMOS,
+  PARTNER_SECTORS,
   formatFcfa,
   loadBoutiqueCart,
   loadHotelRequests,
@@ -13,6 +17,9 @@ import {
 } from "@/lib/members-club";
 
 export function HotelBoutiqueHub() {
+  const [selectedRoomTourId, setSelectedRoomTourId] = useState(HOTEL_ROOM_TOURS[0].id);
+  const [bookingMode, setBookingMode] = useState<"concierge" | "official">("concierge");
+
   const [selectedServiceId, setSelectedServiceId] = useState(HOTEL_SERVICES[0].id);
   const [requestDate, setRequestDate] = useState("2026-12-19");
   const [guests, setGuests] = useState(2);
@@ -28,13 +35,16 @@ export function HotelBoutiqueHub() {
     setCart(loadBoutiqueCart());
   }, []);
 
+  const activeRoomTour =
+    HOTEL_ROOM_TOURS.find((r) => r.id === selectedRoomTourId) ?? HOTEL_ROOM_TOURS[0];
+
   function handleSubmitHotelRequest(e: React.FormEvent) {
     e.preventDefault();
     const svc = HOTEL_SERVICES.find((s) => s.id === selectedServiceId) ?? HOTEL_SERVICES[0];
     const req: HotelBookingRequest = {
       id: `hr-${Date.now()}`,
       serviceId: svc.id,
-      serviceTitle: svc.title,
+      serviceTitle: `${svc.title} (${activeRoomTour.title})`,
       date: requestDate,
       guests,
       notes: notes.trim() || undefined,
@@ -44,8 +54,10 @@ export function HotelBoutiqueHub() {
     setHotelRequests(updated);
     saveHotelRequests(updated);
     setNotes("");
-    setHotelMsg(`Demande transmise à la conciergerie SONAPIE pour le ${requestDate}.`);
-    setTimeout(() => setHotelMsg(null), 4000);
+    setHotelMsg(
+      `Demande transmise pour le ${requestDate}. ${HOTEL_RESERVATION_INFO.disclaimer}`
+    );
+    setTimeout(() => setHotelMsg(null), 6000);
   }
 
   function updateCart(productId: string, delta: number) {
@@ -76,17 +88,71 @@ export function HotelBoutiqueHub() {
   }
 
   return (
-    <div className="stack" style={{ gap: 40 }}>
-      {/* SECTION 1: HÔTEL PRÉSIDENT · SONAPIE SERVICES */}
-      <section className="stack" style={{ gap: 18 }}>
+    <div className="stack" style={{ gap: 44 }}>
+      {/* SECTION 1: VISITE VIRTUELLE 3D DES CHAMBRES (MATTERPORT) */}
+      <section id="visite-chambres" className="stack" style={{ gap: 18 }}>
         <div className="section-header-luxury" style={{ textAlign: "left", margin: 0 }}>
-          <span className="eyebrow-gold">Hôtellerie 5 Étoiles · Gestion SONAPIE</span>
+          <span className="eyebrow-gold">Hospitalité 5 Étoiles · Gestion SONAPIE</span>
           <h2 className="section-title-luxury">
-            Services <span className="gold-gradient-text">Hôtel Président &amp; Conciergerie</span>
+            Visite Virtuelle 3D <span className="gold-gradient-text">des Chambres &amp; Suites</span>
           </h2>
           <p className="section-desc-luxury" style={{ margin: "6px 0 0" }}>
-            Avantages exclusifs pour les membres du President Golf Members Club à Yamoussoukro.
+            Explorez les chambres de l&apos;Hôtel Président en 3D avant de finaliser votre demande
+            de réservation.
           </p>
+        </div>
+
+        <div className="panel stack" style={{ gap: 16 }}>
+          <div className="club-tabs-bar" role="tablist" aria-label="Visites virtuelles des chambres">
+            {HOTEL_ROOM_TOURS.map((tour) => (
+              <button
+                key={tour.id}
+                type="button"
+                role="tab"
+                aria-selected={selectedRoomTourId === tour.id}
+                className={`club-tab-btn ${selectedRoomTourId === tour.id ? "active" : ""}`}
+                onClick={() => setSelectedRoomTourId(tour.id)}
+              >
+                🏨 {tour.title}
+              </button>
+            ))}
+          </div>
+
+          <div className="row" style={{ flexWrap: "wrap" }}>
+            <div>
+              <strong>{activeRoomTour.title}</strong>
+              <div className="muted small">{activeRoomTour.subtitle}</div>
+            </div>
+            <a
+              href={activeRoomTour.matterportUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-outline small"
+            >
+              ↗ Ouvrir en plein écran
+            </a>
+          </div>
+
+          <div className="matterport-frame">
+            <iframe
+              key={activeRoomTour.id}
+              src={activeRoomTour.matterportUrl}
+              title={activeRoomTour.title}
+              allow="autoplay; fullscreen; vr; xr-spatial-tracking"
+              allowFullScreen
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 2: RÉSERVATION HÔTEL PRÉSIDENT (PORTAIL OFFICIEL & CONCIERGERIE) */}
+      <section className="stack" style={{ gap: 18 }}>
+        <div className="section-header-luxury" style={{ textAlign: "left", margin: 0 }}>
+          <span className="eyebrow-gold">Réservations · Hôtel Président (SONAPIE)</span>
+          <h2 className="section-title-luxury">
+            Services Hôteliers &amp; <span className="gold-gradient-text">Réservation en Ligne</span>
+          </h2>
         </div>
 
         <div className="grid-2">
@@ -105,7 +171,10 @@ export function HotelBoutiqueHub() {
                 <button
                   type="button"
                   className="btn btn-outline small"
-                  onClick={() => setSelectedServiceId(svc.id)}
+                  onClick={() => {
+                    setSelectedServiceId(svc.id);
+                    setBookingMode("concierge");
+                  }}
                 >
                   Sélectionner
                 </button>
@@ -114,91 +183,183 @@ export function HotelBoutiqueHub() {
           ))}
         </div>
 
-        <div className="grid-2" style={{ alignItems: "start" }}>
-          <form onSubmit={handleSubmitHotelRequest} className="panel stack">
-            <h3 style={{ margin: 0 }}>Demande Conciergerie Hôtel Président (SONAPIE)</h3>
-            {hotelMsg && <div className="notice">{hotelMsg}</div>}
+        {/* Switch between Concierge Request & Official Hôtel Président Reservation Embed */}
+        <div className="club-tabs-bar">
+          <button
+            type="button"
+            className={`club-tab-btn ${bookingMode === "concierge" ? "active" : ""}`}
+            onClick={() => setBookingMode("concierge")}
+          >
+            📋 Demande de Réservation Membre
+          </button>
+          <button
+            type="button"
+            className={`club-tab-btn ${bookingMode === "official" ? "active" : ""}`}
+            onClick={() => setBookingMode("official")}
+          >
+            🌐 Portail Officiel Hôtel Président (hotelpresident.ci)
+          </button>
+        </div>
 
-            <div className="field">
-              <label htmlFor="hotel-service">Service souhaité</label>
-              <select
-                id="hotel-service"
-                value={selectedServiceId}
-                onChange={(e) => setSelectedServiceId(e.target.value)}
+        {bookingMode === "official" ? (
+          <div className="panel stack" style={{ gap: 14 }}>
+            <div className="row" style={{ flexWrap: "wrap" }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Portail Officiel · hotelpresident.ci/reservation</h3>
+                <p className="muted small" style={{ margin: "4px 0 0" }}>
+                  {HOTEL_RESERVATION_INFO.disclaimer}
+                </p>
+              </div>
+              <a
+                href={HOTEL_RESERVATION_INFO.officialBookingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-gold small"
               >
-                {HOTEL_SERVICES.map((svc) => (
-                  <option key={svc.id} value={svc.id}>
-                    {svc.category} — {svc.title}
-                  </option>
-                ))}
-              </select>
+                ↗ Ouvrir hotelpresident.ci/reservation
+              </a>
             </div>
-
-            <div className="grid-2">
-              <div className="field">
-                <label htmlFor="hotel-date">Date</label>
-                <input
-                  id="hotel-date"
-                  type="date"
-                  value={requestDate}
-                  onChange={(e) => setRequestDate(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="hotel-guests">Personnes</label>
-                <input
-                  id="hotel-guests"
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={guests}
-                  onChange={(e) => setGuests(Number(e.target.value) || 1)}
-                />
-              </div>
-            </div>
-
-            <div className="field">
-              <label htmlFor="hotel-notes">Précisions (vol, préférences suite, horaire…)</label>
-              <input
-                id="hotel-notes"
-                type="text"
-                placeholder="Ex : Suite vue golf ou table terrasse 13h00"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+            <div className="hotel-embed-frame">
+              <iframe
+                src={HOTEL_RESERVATION_INFO.officialBookingUrl}
+                title="Réservation officielle Hôtel Président Yamoussoukro"
+                loading="lazy"
               />
             </div>
-
-            <button type="submit" className="btn btn-primary">
-              Envoyer la demande à la conciergerie
-            </button>
-          </form>
-
-          <div className="panel stack">
-            <h3 style={{ margin: 0 }}>Mes Demandes Hôtelières ({hotelRequests.length})</h3>
-            {hotelRequests.length === 0 ? (
-              <p className="muted" style={{ margin: 0 }}>
-                Aucune demande enregistrée. Utilisez le formulaire pour réserver une suite, la
-                table du golf ou une navette SONAPIE.
-              </p>
-            ) : (
-              <div className="stack">
-                {hotelRequests.map((req) => (
-                  <div key={req.id} className="booking-item-card">
-                    <strong>{req.serviceTitle}</strong>
-                    <div className="muted small">
-                      {req.date} · {req.guests} personne{req.guests > 1 ? "s" : ""}
-                    </div>
-                    {req.notes && <div className="muted small">{req.notes}</div>}
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
-        </div>
+        ) : (
+          <div className="grid-2" style={{ alignItems: "start" }}>
+            <form onSubmit={handleSubmitHotelRequest} className="panel stack">
+              <h3 style={{ margin: 0 }}>Demande de Réservation · Hôtel Président</h3>
+              <div className="notice">{HOTEL_RESERVATION_INFO.disclaimer}</div>
+              {hotelMsg && (
+                <div className="notice" style={{ borderColor: "var(--green)", background: "#edf6f0" }}>
+                  {hotelMsg}
+                </div>
+              )}
+
+              <div className="field">
+                <label htmlFor="hotel-room-tour">Chambre / Suite visitée en 3D</label>
+                <select
+                  id="hotel-room-tour"
+                  value={selectedRoomTourId}
+                  onChange={(e) => setSelectedRoomTourId(e.target.value)}
+                >
+                  {HOTEL_ROOM_TOURS.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="field">
+                <label htmlFor="hotel-service">Prestation souhaitée</label>
+                <select
+                  id="hotel-service"
+                  value={selectedServiceId}
+                  onChange={(e) => setSelectedServiceId(e.target.value)}
+                >
+                  {HOTEL_SERVICES.map((svc) => (
+                    <option key={svc.id} value={svc.id}>
+                      {svc.category} — {svc.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid-2">
+                <div className="field">
+                  <label htmlFor="hotel-date">Date</label>
+                  <input
+                    id="hotel-date"
+                    type="date"
+                    value={requestDate}
+                    onChange={(e) => setRequestDate(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="hotel-guests">Personnes</label>
+                  <input
+                    id="hotel-guests"
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={guests}
+                    onChange={(e) => setGuests(Number(e.target.value) || 1)}
+                  />
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor="hotel-notes">Précisions (vol, préférences suite, horaire…)</label>
+                <input
+                  id="hotel-notes"
+                  type="text"
+                  placeholder="Ex : Suite vue golf ou table terrasse 13h00"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </div>
+
+              <button type="submit" className="btn btn-primary">
+                Envoyer la demande de réservation
+              </button>
+            </form>
+
+            <div className="stack">
+              {/* Official SONAPIE Hotel Contacts */}
+              <div className="panel stack" style={{ background: "#f7faf8" }}>
+                <span className="gallery-tag">Contact Officiel · SONAPIE</span>
+                <h3 style={{ margin: 0 }}>Réservations Hôtel Président</h3>
+                <p className="muted small" style={{ margin: 0 }}>
+                  {HOTEL_RESERVATION_INFO.disclaimer}
+                </p>
+                <div className="hole-info-details-table">
+                  <div className="detail-row">
+                    <span className="detail-label">Réservations</span>
+                    <span className="detail-val">
+                      {HOTEL_RESERVATION_INFO.phones.join(" · ")}
+                    </span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="detail-label">E-mail</span>
+                    <span className="detail-val">{HOTEL_RESERVATION_INFO.email}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="detail-label">Adresse</span>
+                    <span className="detail-val">{HOTEL_RESERVATION_INFO.address}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="panel stack">
+                <h3 style={{ margin: 0 }}>Mes Demandes Hôtelières ({hotelRequests.length})</h3>
+                {hotelRequests.length === 0 ? (
+                  <p className="muted" style={{ margin: 0 }}>
+                    Aucune demande enregistrée pour le moment.
+                  </p>
+                ) : (
+                  <div className="stack">
+                    {hotelRequests.map((req) => (
+                      <div key={req.id} className="booking-item-card">
+                        <strong>{req.serviceTitle}</strong>
+                        <div className="muted small">
+                          {req.date} · {req.guests} personne{req.guests > 1 ? "s" : ""}
+                        </div>
+                        {req.notes && <div className="muted small">{req.notes}</div>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* SECTION 2: BOUTIQUE OFFICIELLE PRO-SHOP */}
+      {/* SECTION 3: BOUTIQUE OFFICIELLE PRO-SHOP */}
       <section id="boutique" className="stack" style={{ gap: 18 }}>
         <div className="section-header-luxury" style={{ textAlign: "left", margin: 0 }}>
           <span className="eyebrow-gold">Pro-Shop Officiel · Club House</span>
@@ -266,7 +427,9 @@ export function HotelBoutiqueHub() {
         {/* Cart Summary Bar */}
         <div className="panel row" style={{ flexWrap: "wrap", background: "#f7faf8" }}>
           <div>
-            <strong>Panier Pro-Shop ({cartCount} article{cartCount > 1 ? "s" : ""})</strong>
+            <strong>
+              Panier Pro-Shop ({cartCount} article{cartCount > 1 ? "s" : ""})
+            </strong>
             <div className="muted small">
               Retrait &amp; règlement au Club House · Remise membre appliquée sur place
             </div>
@@ -283,6 +446,52 @@ export function HotelBoutiqueHub() {
             </button>
           </div>
         </div>
+      </section>
+
+      {/* SECTION 4: ÉCOSYSTÈME PARTENAIRES & ACTIVATIONS (PHASE 3) */}
+      <section id="partenaires" className="stack" style={{ gap: 18 }}>
+        <div className="section-header-luxury" style={{ textAlign: "left", margin: 0 }}>
+          <span className="eyebrow-gold">Écosystème Business &amp; Activation de Marques</span>
+          <h2 className="section-title-luxury">
+            Partenaires &amp; <span className="gold-gradient-text">Expériences sur le Parcours</span>
+          </h2>
+          <p className="section-desc-luxury" style={{ margin: "6px 0 0" }}>
+            Secteurs partenaires éligibles et formats d&apos;activation lifestyle — toute
+            activation physique ou commerciale reste soumise à l&apos;accord du club et de
+            l&apos;hôtel.
+          </p>
+        </div>
+
+        <div className="panel stack">
+          <strong>Secteurs partenaires ciblés</strong>
+          <div className="partner-pills-wrap">
+            {PARTNER_SECTORS.map((sector) => (
+              <span key={sector} className="partner-pill">
+                {sector}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid-3">
+          {PARTNER_PRODUCT_DEMOS.map((item) => (
+            <div key={item.id} className="panel stack">
+              <div className="row">
+                <span className="gallery-tag">{item.category}</span>
+                <span style={{ fontSize: 22 }}>{item.icon}</span>
+              </div>
+              <h3 style={{ margin: 0, fontSize: 17 }}>{item.title}</h3>
+              <p className="muted small" style={{ margin: 0 }}>
+                {item.activation}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <p className="muted small" style={{ margin: 0 }}>
+          Maquettes de démonstration, à remplacer par les produits et logos des marques
+          partenaires, sous réserve de l&apos;accord du club et de l&apos;hôtel.
+        </p>
       </section>
     </div>
   );

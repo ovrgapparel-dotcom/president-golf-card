@@ -65,7 +65,7 @@ export function SiteHeader() {
             className="mobile-nav-link"
             onClick={() => setMobileMenuOpen(false)}
           >
-            🪪 Espace Membre
+            👤 Espace Membre
           </Link>
           <Link
             href="/services"

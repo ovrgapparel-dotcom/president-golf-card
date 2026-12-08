@@ -66,6 +66,21 @@ export type BoutiqueProduct = {
   badge?: string;
 };
 
+export type HotelRoomTour = {
+  id: string;
+  title: string;
+  subtitle: string;
+  matterportUrl: string;
+};
+
+export type PartnerDemoItem = {
+  id: string;
+  category: string;
+  title: string;
+  activation: string;
+  icon: string;
+};
+
 export type HotelBookingRequest = {
   id: string;
   serviceId: string;
@@ -241,6 +256,92 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
     name: "Parapluie Double-Toile 68\"",
     description: "Protection solaire et pluie grand format aux couleurs officielles du club.",
     priceFcfa: 28000,
+  },
+];
+
+export const HOTEL_ROOM_TOURS: HotelRoomTour[] = [
+  {
+    id: "room-tour-1",
+    title: "Chambre & Suite Exécutive · Visite 3D I",
+    subtitle: "Immersion Matterport 360° — Aménagement & vue panoramique",
+    matterportUrl: "https://my.matterport.com/show/?m=K1x7NtZcWGu",
+  },
+  {
+    id: "room-tour-2",
+    title: "Suite Privilège · Visite 3D II",
+    subtitle: "Immersion Matterport 360° — Espace salon & confort 5 étoiles",
+    matterportUrl: "https://my.matterport.com/show/?m=C6wsQTJyfU6",
+  },
+  {
+    id: "room-tour-3",
+    title: "Suite Présidentielle · Visite 3D III",
+    subtitle: "Immersion Matterport 360° — Prestations haut de gamme SONAPIE",
+    matterportUrl: "https://my.matterport.com/show/?m=Kv5DKrMH2Yy",
+  },
+];
+
+export const HOTEL_RESERVATION_INFO = {
+  officialBookingUrl: "https://www.hotelpresident.ci/reservation",
+  disclaimer:
+    "Cette demande ne constitue pas une confirmation. Notre équipe vous recontacte pour finaliser votre réservation.",
+  phones: ["(+225) 27 30 64 64 64", "(+225) 07 87 52 82 82", "(+225) 05 01 37 80 80"],
+  email: "reservation.hotelpresident@sonapie.ci",
+  address: "Quartier administratif, BP 1024 Yamoussoukro, Côte d'Ivoire",
+} as const;
+
+export const PARTNER_SECTORS = [
+  "Banque et services financiers",
+  "Automobile et mobilité",
+  "Télécoms et technologie",
+  "Mode et équipement golf",
+  "Montres et accessoires",
+  "Gastronomie et boissons premium",
+  "Tourisme et voyages",
+  "Bien-être et lifestyle",
+] as const;
+
+export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
+  {
+    id: "demo-fer",
+    category: "Mode et équipement golf",
+    title: "Fer de démonstration",
+    activation: "Essai gratuit au practice",
+    icon: "🏌️",
+  },
+  {
+    id: "demo-montre",
+    category: "Montres et accessoires",
+    title: "Montre chronographe",
+    activation: "Trophée du trou n° 18",
+    icon: "⌚",
+  },
+  {
+    id: "demo-polo",
+    category: "Mode golf",
+    title: "Polo de club",
+    activation: "Offre exclusive membres",
+    icon: "👕",
+  },
+  {
+    id: "demo-berline",
+    category: "Automobile et mobilité",
+    title: "Berline de prestige",
+    activation: "Essai routier & trou sponsorisé",
+    icon: "🚘",
+  },
+  {
+    id: "demo-gastronomie",
+    category: "Gastronomie et boissons premium",
+    title: "Sélection signature",
+    activation: "Dégustation au clubhouse",
+    icon: "🍷",
+  },
+  {
+    id: "demo-telecom",
+    category: "Télécoms et technologie",
+    title: "Smartphone connecté",
+    activation: "Zone Wi-Fi & démonstration",
+    icon: "📱",
   },
 ];
 
