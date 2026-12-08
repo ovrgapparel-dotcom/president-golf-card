@@ -57,7 +57,7 @@ const ADMIN_SESSION_KEY = "pgmc_admin_unlocked_v1";
 
 export function AdminDashboard() {
   const [unlocked, setUnlocked] = useState(false);
-  const [passInput, setPassInput] = useState("");
+  const [passInput, setPassInput] = useState(ADMIN_PASSCODE);
   const [authError, setAuthError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTab>("members");
 

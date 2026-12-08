@@ -197,7 +197,6 @@ export const Course3DViewer = forwardRef<Course3DViewerRef, Course3DViewerProps>
             ref={iframeRef}
             id="sketchfab-api-frame"
             title="Modèle 3D immersif du President Golf de Yamoussoukro"
-            src=""
             allow="autoplay; fullscreen; xr-spatial-tracking"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
