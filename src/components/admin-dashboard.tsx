@@ -265,11 +265,10 @@ export function AdminDashboard() {
             <label htmlFor="admin-passcode">Code d&apos;accès Administrateur</label>
             <input
               id="admin-passcode"
-              type="password"
+              type="text"
               placeholder="PGMC-ADMIN-2026"
               value={passInput}
               onChange={(e) => setPassInput(e.target.value)}
-              required
             />
           </div>
           <div className="stack" style={{ gap: 10 }}>
