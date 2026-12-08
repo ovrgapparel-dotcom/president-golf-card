@@ -11,7 +11,7 @@ export default function MembersClubPage() {
         title="Espace"
         titleHighlight="Membre"
         description="Portail unifié des membres : profil & historique persistant, réservation de départs, tournois, Hôtel Président, boutique Pro-Shop et actualités du club."
-        bgImage="/images/clubhouse-aerial.jpg"
+        bgImage="/images/fairway-lake.jpg"
         badge="ACCÈS PRIVÉ MEMBRES"
       >
         <Link className="btn btn-gold btn-icon" href="/round/new">

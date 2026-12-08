@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { Building2, ClipboardList, ExternalLink, Globe } from "lucide-react";
 import {
   BOUTIQUE_PRODUCTS,
@@ -179,6 +180,15 @@ export function HotelBoutiqueHub() {
         <div className="grid-2">
           {HOTEL_SERVICES.map((svc) => (
             <div key={svc.id} className="panel stack">
+              <div className="listing-img-wrap">
+                <Image
+                  src={svc.image}
+                  alt={svc.title}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  className="gallery-img"
+                />
+              </div>
               <div className="row">
                 <span className="gallery-tag">{svc.category}</span>
                 <span className="badge-verified">{svc.privilege}</span>
@@ -418,6 +428,16 @@ export function HotelBoutiqueHub() {
             const qty = cart[product.id] || 0;
             return (
               <div key={product.id} className="panel stack">
+                <div className="listing-img-wrap">
+                  <Image
+                    src={product.image}
+                    alt={product.name}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="gallery-img"
+                    unoptimized={product.image.endsWith(".svg")}
+                  />
+                </div>
                 <div className="row">
                   <span className="gallery-tag">{product.category}</span>
                   {product.badge && <span className="badge-verified">{product.badge}</span>}
@@ -534,9 +554,18 @@ export function HotelBoutiqueHub() {
         <div className="grid-3">
           {PARTNER_PRODUCT_DEMOS.map((item) => (
             <div key={item.id} className="panel stack">
+              <div className="listing-img-wrap">
+                <Image
+                  src={item.image}
+                  alt={item.title}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="gallery-img"
+                  unoptimized={item.image.endsWith(".svg")}
+                />
+              </div>
               <div className="row">
                 <span className="gallery-tag">{item.category}</span>
-                <span style={{ fontSize: 22 }}>{item.icon}</span>
               </div>
               <h3 style={{ margin: 0, fontSize: 17 }}>{item.title}</h3>
               <p className="muted small" style={{ margin: 0 }}>

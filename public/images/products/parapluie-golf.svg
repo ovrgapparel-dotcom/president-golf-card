@@ -1,0 +1,25 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#174736"/>
+      <stop offset="65%" stop-color="#0b281e"/>
+      <stop offset="100%" stop-color="#061912"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e7cf98"/>
+      <stop offset="50%" stop-color="#c89f53"/>
+      <stop offset="100%" stop-color="#9e7730"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#d4dce0"/>
+      <stop offset="100%" stop-color="#909aa0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="485" rx="200" ry="26" fill="rgba(0,0,0,0.42)"/>
+    <path d="M190 300 C225 140 575 140 610 300 C540 272 470 272 400 300 C330 272 260 272 190 300 Z" fill="#11402f" stroke="url(#gold)" stroke-width="4"/>
+  <path d="M295 280 C315 160 485 160 505 280 C470 272 435 272 400 300 C365 272 330 272 295 280 Z" fill="#0b281e" stroke="url(#gold)" stroke-width="2.5"/>
+  <line x1="400" y1="150" x2="400" y2="455" stroke="url(#gold)" stroke-width="7" stroke-linecap="round"/>
+  <path d="M400 455 C400 482 436 482 436 458" fill="none" stroke="url(#gold)" stroke-width="9" stroke-linecap="round"/>
+</svg>

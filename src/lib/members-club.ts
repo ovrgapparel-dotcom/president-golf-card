@@ -55,6 +55,7 @@ export type HotelServiceItem = {
   description: string;
   privilege: string;
   priceLabel: string;
+  image: string;
 };
 
 export type BoutiqueProduct = {
@@ -64,6 +65,7 @@ export type BoutiqueProduct = {
   description: string;
   priceFcfa: number;
   badge?: string;
+  image: string;
 };
 
 export type HotelRoomTour = {
@@ -79,6 +81,7 @@ export type PartnerDemoItem = {
   title: string;
   activation: string;
   icon: string;
+  image: string;
 };
 
 export type HotelBookingRequest = {
@@ -185,6 +188,7 @@ export const HOTEL_SERVICES: HotelServiceItem[] = [
     description: "Séjour 5 étoiles face au parcours avec accès direct au Club House et petit-déjeuner inclus.",
     privilege: "Tarif Membre -25% · Départ tardif 16h00",
     priceLabel: "À partir de 115 000 FCFA / nuit",
+    image: "/images/hotel-president.jpg",
   },
   {
     id: "piscine-spa",
@@ -193,6 +197,7 @@ export const HOTEL_SERVICES: HotelServiceItem[] = [
     description: "Accès à la piscine du Club House, serviettes fraîches, espace détente et massages après-parcours.",
     privilege: "Accès offert pour les Membres Or",
     priceLabel: "Inclus Membre · Invité 15 000 FCFA",
+    image: "/images/clubhouse-aerial.jpg",
   },
   {
     id: "table-clubhouse",
@@ -201,6 +206,7 @@ export const HOTEL_SERVICES: HotelServiceItem[] = [
     description: "Cuisine ivoirienne raffinée et grillades face au green du 18, service continu de 07h00 à 22h30.",
     privilege: "Table prioritaire · -15% sur la carte",
     priceLabel: "Menu Membre 22 000 FCFA",
+    image: "/images/fairway-lake.jpg",
   },
   {
     id: "navette-vip",
@@ -209,6 +215,7 @@ export const HOTEL_SERVICES: HotelServiceItem[] = [
     description: "Transfert climatisé avec prise en charge des sacs de golf entre l'Hôtel Président et le départ du Trou 1.",
     privilege: "Sur réservation · Service dédié",
     priceLabel: "Offert entre Hôtel & Golf",
+    image: "/images/golf-lake-green.jpg",
   },
 ];
 
@@ -220,6 +227,7 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
     description: "Maille piquée respirante vert forêt, blason brodé haute définition et finitions or.",
     priceFcfa: 45000,
     badge: "Édition Club",
+    image: "/images/products/polo-blason-or.jpg",
   },
   {
     id: "casquette-tour",
@@ -228,6 +236,7 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
     description: "Coton technique anti-UV avec écusson officiel et réglage arrière métallique.",
     priceFcfa: 18000,
     badge: "Best-seller",
+    image: "/images/products/casquette-tour.jpg",
   },
   {
     id: "balles-tour-12",
@@ -235,6 +244,7 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
     name: "Coffret 12 Balles Tour · Logo Club",
     description: "Balles 3 pièces uréthane à contrôle élevé, marquées President Golf Members Club.",
     priceFcfa: 35000,
+    image: "/images/products/balles-tour-12.svg",
   },
   {
     id: "gant-cabretta",
@@ -242,6 +252,7 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
     name: "Gant Cuir Cabretta Premium",
     description: "Cuir souple pleine fleur pour un grip optimal sous climat tropical.",
     priceFcfa: 16500,
+    image: "/images/products/gant-cabretta.jpg",
   },
   {
     id: "serviette-sac",
@@ -249,6 +260,7 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
     name: "Serviette Microfibre & Relève-Pitch Or",
     description: "Ensemble pratique avec mousqueton pour sac de golf et relève-pitch gravé 1979.",
     priceFcfa: 22000,
+    image: "/images/products/serviette-sac.svg",
   },
   {
     id: "parapluie-golf",
@@ -256,6 +268,7 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
     name: "Parapluie Double-Toile 68\"",
     description: "Protection solaire et pluie grand format aux couleurs officielles du club.",
     priceFcfa: 28000,
+    image: "/images/products/parapluie-golf.svg",
   },
 ];
 
@@ -307,6 +320,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Fer de démonstration",
     activation: "Essai gratuit au practice",
     icon: "🏌️",
+    image: "/images/partners/demo-fer.svg",
   },
   {
     id: "demo-montre",
@@ -314,6 +328,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Montre chronographe",
     activation: "Trophée du trou n° 18",
     icon: "⌚",
+    image: "/images/partners/demo-montre.svg",
   },
   {
     id: "demo-polo",
@@ -321,6 +336,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Polo de club",
     activation: "Offre exclusive membres",
     icon: "👕",
+    image: "/images/partners/demo-polo.svg",
   },
   {
     id: "demo-berline",
@@ -328,6 +344,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Berline de prestige",
     activation: "Essai routier & trou sponsorisé",
     icon: "🚘",
+    image: "/images/partners/demo-berline.svg",
   },
   {
     id: "demo-gastronomie",
@@ -335,6 +352,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Sélection signature",
     activation: "Dégustation au clubhouse",
     icon: "🍷",
+    image: "/images/partners/demo-gastronomie.svg",
   },
   {
     id: "demo-telecom",
@@ -342,6 +360,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Smartphone connecté",
     activation: "Zone Wi-Fi & démonstration",
     icon: "📱",
+    image: "/images/partners/demo-telecom.svg",
   },
 ];
 

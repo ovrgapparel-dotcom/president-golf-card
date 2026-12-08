@@ -11,7 +11,7 @@ export default function ServicesPage() {
         title="Hôtel &"
         titleHighlight="Boutique"
         description="Visite immersive des chambres, privilèges hôteliers 5 étoiles et boutique officielle du President Golf Members Club."
-        bgImage="/images/hotel-president.jpg"
+        bgImage="/images/hero-tee-hotel.jpg"
         badge="PRIVILÈGES MEMBRES · HÔTEL PRÉSIDENT"
       >
         <Link className="btn btn-gold btn-icon" href="/club">

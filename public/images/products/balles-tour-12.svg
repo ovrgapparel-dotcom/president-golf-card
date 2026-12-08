@@ -1,0 +1,28 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#174736"/>
+      <stop offset="65%" stop-color="#0b281e"/>
+      <stop offset="100%" stop-color="#061912"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e7cf98"/>
+      <stop offset="50%" stop-color="#c89f53"/>
+      <stop offset="100%" stop-color="#9e7730"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#d4dce0"/>
+      <stop offset="100%" stop-color="#909aa0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="485" rx="200" ry="26" fill="rgba(0,0,0,0.42)"/>
+    <rect x="220" y="185" width="360" height="250" rx="18" fill="#071d15" stroke="url(#gold)" stroke-width="4"/>
+  <rect x="238" y="203" width="324" height="214" rx="12" fill="#0f3326" stroke="rgba(200,159,83,0.35)" stroke-width="1.5"/>
+  <circle cx="315" cy="265" r="38" fill="url(#silver)"/><circle cx="400" cy="265" r="38" fill="url(#silver)"/><circle cx="485" cy="265" r="38" fill="url(#silver)"/>
+  <circle cx="315" cy="355" r="38" fill="url(#silver)"/><circle cx="400" cy="355" r="38" fill="url(#silver)"/><circle cx="485" cy="355" r="38" fill="url(#silver)"/>
+  <circle cx="315" cy="265" r="10" fill="none" stroke="url(#gold)" stroke-width="2" opacity="0.7"/>
+  <circle cx="400" cy="265" r="10" fill="none" stroke="url(#gold)" stroke-width="2" opacity="0.7"/>
+  <circle cx="485" cy="265" r="10" fill="none" stroke="url(#gold)" stroke-width="2" opacity="0.7"/>
+</svg>

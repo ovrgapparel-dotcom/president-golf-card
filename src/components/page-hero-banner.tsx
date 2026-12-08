@@ -28,6 +28,7 @@ export function PageHeroBanner({
           alt="President Golf de Yamoussoukro"
           fill
           priority
+          quality={95}
           sizes="100vw"
           className="page-hero-bg-img"
         />
