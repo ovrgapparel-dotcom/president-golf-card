@@ -17,7 +17,6 @@ import {
   Newspaper,
   Pencil,
   PlayCircle,
-  Settings,
   ShieldCheck,
   ShoppingBag,
   Trophy,
@@ -317,16 +316,10 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
             <span className="muted small">· {profile.id} · {profile.tier}</span>
           </div>
         </div>
-        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <Link href="/admin" className="btn btn-outline small btn-icon">
-            <Settings size={14} strokeWidth={2} />
-            <span>Administration</span>
-          </Link>
-          <button type="button" className="btn btn-outline small btn-icon" onClick={handleSignOut}>
-            <LogOut size={14} strokeWidth={2} />
-            <span>Se déconnecter</span>
-          </button>
-        </div>
+        <button type="button" className="btn btn-outline small btn-icon" onClick={handleSignOut}>
+          <LogOut size={14} strokeWidth={2} />
+          <span>Se déconnecter</span>
+        </button>
       </div>
 
       {/* Unified Ecosystem Tab Navigation */}

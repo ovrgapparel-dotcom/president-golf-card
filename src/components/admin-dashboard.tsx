@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Activity,
+  Bell,
   Building2,
   CalendarClock,
   CheckCircle2,
+  Clock,
   Edit3,
   FileText,
-  KeyRound,
   LogOut,
   Mail,
   Newspaper,
@@ -17,7 +19,6 @@ import {
   RefreshCw,
   Search,
   Send,
-  ShieldAlert,
   ShieldCheck,
   ShoppingBag,
   Tag,
@@ -27,13 +28,13 @@ import {
   X,
 } from "lucide-react";
 import {
-  DEFAULT_MEMBER_PROFILE,
   formatFcfa,
   isVideoMediaUrl,
   loadAdminRegistry,
   loadAllBookingsForAdmin,
   loadAllHotelRequestsForAdmin,
   loadAllOrdersForAdmin,
+  resolveAdminAccountRequest,
   saveAdminRegistry,
   updateOrderPickupStatusInStorage,
   type AdminMemberRecord,
@@ -71,13 +72,13 @@ type PlatformHealth = {
   serverTime: string;
 };
 
-const ADMIN_PASSCODE = "PGMC-ADMIN-2026";
 const ADMIN_SESSION_KEY = "pgmc_admin_unlocked_v1";
+const ADMIN_ACTOR_KEY = "pgmc_admin_actor_v1";
 
 export function AdminDashboard() {
-  const [unlocked, setUnlocked] = useState(true);
-  const [passInput, setPassInput] = useState(ADMIN_PASSCODE);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const router = useRouter();
+  const [unlocked, setUnlocked] = useState(false);
+  const [actorLabel, setActorLabel] = useState("admin@presidentgolf-yamoussoukro.ci");
   const [activeTab, setActiveTab] = useState<AdminTab>("members");
 
   const [registry, setRegistry] = useState<AdminRegistry | null>(null);
@@ -147,10 +148,16 @@ export function AdminDashboard() {
     if (typeof window !== "undefined") {
       if (window.sessionStorage.getItem(ADMIN_SESSION_KEY) === "1") {
         setUnlocked(true);
+        setActorLabel(
+          window.sessionStorage.getItem(ADMIN_ACTOR_KEY) ||
+            "admin@presidentgolf-yamoussoukro.ci"
+        );
+        refreshAllData();
+      } else {
+        router.replace("/admin-login");
       }
     }
-    refreshAllData();
-  }, []);
+  }, [router]);
 
   function flashBanner(msg: string) {
     setStatusBanner(msg);
@@ -192,34 +199,26 @@ export function AdminDashboard() {
     }
   }
 
-  function handleAdminLogin(e: React.FormEvent) {
-    e.preventDefault();
-    if (passInput.trim().toUpperCase() === ADMIN_PASSCODE) {
-      setAuthError(null);
-      setUnlocked(true);
-      if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-      }
-      refreshAllData();
-    } else {
-      setAuthError("Code administrateur invalide. Utilisez PGMC-ADMIN-2026.");
-    }
-  }
-
-  function handleQuickDemoAdmin() {
-    setAuthError(null);
-    setUnlocked(true);
-    if (typeof window !== "undefined") {
-      window.sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-    }
-    refreshAllData();
-  }
-
   function handleLockAdmin() {
     setUnlocked(false);
     if (typeof window !== "undefined") {
       window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      window.sessionStorage.removeItem(ADMIN_ACTOR_KEY);
     }
+    router.push("/admin-login");
+  }
+
+  function handleResolveAdminAccount(
+    accountId: string,
+    decision: "Approuvé" | "Refusé"
+  ) {
+    const updated = resolveAdminAccountRequest(accountId, decision);
+    setRegistry(updated);
+    flashBanner(
+      decision === "Approuvé"
+        ? "Compte administrateur approuvé et confirmé."
+        : "Demande de compte administrateur refusée."
+    );
   }
 
   function handleAddMember(e: React.FormEvent) {
@@ -547,77 +546,27 @@ export function AdminDashboard() {
 
   if (!unlocked) {
     return (
-      <div className="grid-2" style={{ alignItems: "stretch", gap: 24 }}>
-        <form onSubmit={handleAdminLogin} className="panel stack" style={{ gap: 16 }}>
-          <div className="row">
-            <span className="gallery-tag">Back-Office Club &amp; Plateforme</span>
-            <ShieldAlert size={20} className="luxury-svg-icon" />
-          </div>
-          <div>
-            <h2 style={{ margin: 0, fontSize: 24 }}>Console d&apos;Administration</h2>
-            <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.5 }}>
-              Maintenance des membres, suivi des commandes, gestion des fiches produits/services et
-              messagerie membres.
-            </p>
-          </div>
-          {authError && <div className="notice">{authError}</div>}
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="admin-passcode">Code d&apos;accès Administrateur</label>
-            <input
-              id="admin-passcode"
-              type="text"
-              placeholder="PGMC-ADMIN-2026"
-              value={passInput}
-              onChange={(e) => setPassInput(e.target.value)}
-            />
-          </div>
-          <div className="stack" style={{ gap: 10 }}>
-            <button
-              type="submit"
-              className="btn btn-gold btn-icon"
-              style={{ justifyContent: "center" }}
-            >
-              <ShieldCheck size={16} />
-              <span>Déverrouiller l&apos;Administration</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-icon"
-              style={{ justifyContent: "center" }}
-              onClick={handleQuickDemoAdmin}
-            >
-              <KeyRound size={16} />
-              <span>Accès Rapide Admin Démo ({ADMIN_PASSCODE})</span>
-            </button>
-          </div>
-        </form>
-
-        <div className="panel stack" style={{ justifyContent: "space-between" }}>
-          <div className="stack" style={{ gap: 12 }}>
-            <span className="eyebrow-gold">Supervision Technique</span>
-            <h3 style={{ margin: 0 }}>État de la Plateforme</h3>
-            <div className="hole-info-details-table">
-              <div className="detail-row">
-                <span className="detail-label">Environnement</span>
-                <span className="detail-val">{health?.environment ?? "production"}</span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Stockage</span>
-                <span className="detail-val">{health?.storageMode ?? "local-hybrid"}</span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Parcours</span>
-                <span className="detail-val">{health?.courseHoles ?? 18} trous actifs</span>
-              </div>
-            </div>
-          </div>
-          <Link href="/club" className="btn btn-outline small">
-            ← Retour à l&apos;Espace Membre
-          </Link>
+      <div className="panel stack" style={{ gap: 14, maxWidth: 520, margin: "0 auto" }}>
+        <div className="row">
+          <span className="gallery-tag">Accès Protégé</span>
+          <ShieldCheck size={18} className="luxury-svg-icon" />
         </div>
+        <h2 style={{ margin: 0 }}>Redirection vers la passerelle administrateur…</h2>
+        <p className="muted small" style={{ margin: 0 }}>
+          Veuillez vous authentifier sur le portail dédié avant d&apos;accéder au back-office.
+        </p>
+        <Link href="/admin-login" className="btn btn-gold btn-icon" style={{ alignSelf: "flex-start" }}>
+          <ShieldCheck size={15} />
+          <span>Ouvrir la connexion administrateur</span>
+        </Link>
       </div>
     );
   }
+
+  const pendingAdminAccounts = (registry?.adminAccounts ?? []).filter(
+    (a) => a.status === "En attente"
+  );
+  const unreadAdminNotifications = (registry?.adminNotifications ?? []).filter((n) => !n.read);
 
   const filteredMembers = (registry?.members ?? []).filter((m) => {
     const q = memberSearch.trim().toLowerCase();
@@ -640,8 +589,7 @@ export function AdminDashboard() {
           <div>
             <strong>Back-Office President Golf Members Club</strong>
             <div className="muted small">
-              Plateforme : {health?.storageMode ?? "local-hybrid"} · Membre actif :{" "}
-              {DEFAULT_MEMBER_PROFILE.id}
+              Session : {actorLabel} · Stockage : {health?.storageMode ?? "local-hybrid"}
             </div>
           </div>
         </div>
@@ -654,19 +602,43 @@ export function AdminDashboard() {
             <RefreshCw size={14} />
             <span>Actualiser</span>
           </button>
-          <Link href="/club" className="btn btn-outline small">
-            Espace Membre
-          </Link>
           <button
             type="button"
             className="btn btn-outline small btn-icon"
             onClick={handleLockAdmin}
           >
             <LogOut size={14} />
-            <span>Verrouiller</span>
+            <span>Déconnexion Admin</span>
           </button>
         </div>
       </div>
+
+      {/* Admin Backend Notifications for Pending 3h Account Requests */}
+      {(pendingAdminAccounts.length > 0 || unreadAdminNotifications.length > 0) && (
+        <div className="notice stack" style={{ gap: 10 }}>
+          <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+            <div className="row" style={{ gap: 8 }}>
+              <Bell size={16} />
+              <strong>
+                Notification Back-Office : {pendingAdminAccounts.length} demande(s) de compte
+                administrateur en attente (délai de confirmation 3h)
+              </strong>
+            </div>
+            <button
+              type="button"
+              className="btn btn-gold small"
+              onClick={() => setActiveTab("members")}
+            >
+              Gérer les demandes
+            </button>
+          </div>
+          {unreadAdminNotifications.slice(0, 3).map((n) => (
+            <div key={n.id} className="small">
+              • <strong>{n.title}</strong> — {n.detail}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* KPI Summary Strip */}
       <div className="stat-grid" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
@@ -1491,9 +1463,87 @@ export function AdminDashboard() {
         </form>
       )}
 
-      {/* TAB 1: MEMBERS MAINTENANCE */}
+      {/* TAB 1: MEMBERS & ADMIN ACCOUNT APPROVALS */}
       {activeTab === "members" && (
         <div className="stack" style={{ gap: 20 }}>
+          {(registry?.adminAccounts.length ?? 0) > 0 && (
+            <div className="panel stack" style={{ gap: 14 }}>
+              <div className="row" style={{ flexWrap: "wrap" }}>
+                <div className="row" style={{ gap: 8 }}>
+                  <Clock size={18} className="luxury-svg-icon" />
+                  <h3 style={{ margin: 0 }}>
+                    Demandes de Comptes Administrateurs ({pendingAdminAccounts.length} en attente ·
+                    Délai 3h)
+                  </h3>
+                </div>
+              </div>
+              <div className="stack">
+                {(registry?.adminAccounts ?? []).map((acc) => {
+                  const expired =
+                    acc.status === "En attente" &&
+                    Date.now() > new Date(acc.expiresAt).getTime();
+                  const confirmMailHref = `mailto:${encodeURIComponent(
+                    acc.email
+                  )}?subject=${encodeURIComponent(
+                    "Confirmation de votre compte Administrateur · President Golf Members Club"
+                  )}&body=${encodeURIComponent(
+                    `Bonjour ${acc.fullName},\n\nVotre compte administrateur (${acc.role}) a été confirmé. Vous pouvez désormais vous connecter sur la passerelle /admin-login.`
+                  )}`;
+                  return (
+                    <div
+                      key={acc.id}
+                      className="booking-item-card row"
+                      style={{ flexWrap: "wrap", gap: 12 }}
+                    >
+                      <div className="stack" style={{ gap: 4 }}>
+                        <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
+                          <span className="gallery-tag">{acc.role}</span>
+                          <strong>{acc.fullName}</strong>
+                          <span className="badge-verified">
+                            {expired ? "Expiré (>3h)" : acc.status}
+                          </span>
+                        </div>
+                        <span className="muted small">
+                          {acc.email} · Expire à{" "}
+                          {new Date(acc.expiresAt).toLocaleTimeString("fr-FR", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+                      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                        {acc.status === "En attente" && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-gold small"
+                              onClick={() => handleResolveAdminAccount(acc.id, "Approuvé")}
+                            >
+                              Approuver &amp; Confirmer
+                            </button>
+                            <a
+                              href={confirmMailHref}
+                              className="btn btn-outline small btn-icon"
+                            >
+                              <Mail size={14} />
+                              <span>E-mail de confirmation</span>
+                            </a>
+                            <button
+                              type="button"
+                              className="btn btn-outline small"
+                              onClick={() => handleResolveAdminAccount(acc.id, "Refusé")}
+                            >
+                              Refuser
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <form onSubmit={handleAddMember} className="panel stack" style={{ gap: 14 }}>
             <h3 style={{ margin: 0 }}>Ajouter un Membre</h3>
             <div className="grid-2">

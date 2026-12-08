@@ -706,6 +706,29 @@ export type ClubMessageRecord = {
   readBy: string[];
 };
 
+export type AdminAccountRequest = {
+  id: string;
+  fullName: string;
+  email: string;
+  role: "Administrateur Club" | "Responsable Pro-Shop" | "Conciergerie Hôtel";
+  password: string;
+  status: "En attente" | "Approuvé" | "Refusé";
+  createdAt: string;
+  expiresAt: string;
+  confirmedAt?: string;
+};
+
+export type AdminBackendNotification = {
+  id: string;
+  title: string;
+  detail: string;
+  createdAt: string;
+  read: boolean;
+  relatedAccountId?: string;
+};
+
+export const ADMIN_PENDING_WINDOW_MS = 3 * 60 * 60 * 1000; // 3 hours
+
 export type AdminRegistry = {
   members: AdminMemberRecord[];
   news: ClubNewsItem[];
@@ -714,6 +737,8 @@ export type AdminRegistry = {
   partnerProducts: PartnerDemoItem[];
   hotelServices: HotelServiceItem[];
   messages: ClubMessageRecord[];
+  adminAccounts: AdminAccountRequest[];
+  adminNotifications: AdminBackendNotification[];
 };
 
 export function isVideoMediaUrl(url?: string): boolean {
@@ -803,6 +828,8 @@ export function loadAdminRegistry(): AdminRegistry {
     partnerProducts: PARTNER_PRODUCT_DEMOS,
     hotelServices: HOTEL_SERVICES,
     messages: DEFAULT_CLUB_MESSAGES,
+    adminAccounts: [],
+    adminNotifications: [],
   };
   if (typeof window === "undefined") return fallback;
   try {
@@ -836,10 +863,117 @@ export function loadAdminRegistry(): AdminRegistry {
         : PARTNER_PRODUCT_DEMOS,
       hotelServices: parsed.hotelServices?.length ? parsed.hotelServices : HOTEL_SERVICES,
       messages: parsed.messages?.length ? parsed.messages : DEFAULT_CLUB_MESSAGES,
+      adminAccounts: parsed.adminAccounts ?? [],
+      adminNotifications: parsed.adminNotifications ?? [],
     };
   } catch {
     return fallback;
   }
+}
+
+export function submitAdminAccountRequest(input: {
+  fullName: string;
+  email: string;
+  role: AdminAccountRequest["role"];
+  password: string;
+}): AdminAccountRequest {
+  const reg = loadAdminRegistry();
+  const now = Date.now();
+  const createdAt = new Date(now).toISOString();
+  const expiresAt = new Date(now + ADMIN_PENDING_WINDOW_MS).toISOString();
+  const account: AdminAccountRequest = {
+    id: `adm-${now}`,
+    fullName: input.fullName.trim(),
+    email: input.email.trim().toLowerCase(),
+    role: input.role,
+    password: input.password,
+    status: "En attente",
+    createdAt,
+    expiresAt,
+  };
+  const notification: AdminBackendNotification = {
+    id: `notif-${now}`,
+    title: `Nouvelle demande de compte admin · ${account.fullName}`,
+    detail: `${account.email} (${account.role}) attend une confirmation par e-mail sous 3 heures (expire à ${new Date(
+      expiresAt
+    ).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}).`,
+    createdAt,
+    read: false,
+    relatedAccountId: account.id,
+  };
+  saveAdminRegistry({
+    ...reg,
+    adminAccounts: [account, ...reg.adminAccounts],
+    adminNotifications: [notification, ...reg.adminNotifications],
+  });
+  return account;
+}
+
+export function resolveAdminAccountRequest(
+  accountId: string,
+  decision: "Approuvé" | "Refusé"
+): AdminRegistry {
+  const reg = loadAdminRegistry();
+  const nowIso = new Date().toISOString();
+  const updatedAccounts = reg.adminAccounts.map((a) =>
+    a.id === accountId
+      ? {
+          ...a,
+          status: decision,
+          confirmedAt: decision === "Approuvé" ? nowIso : a.confirmedAt,
+        }
+      : a
+  );
+  const updatedNotifications = reg.adminNotifications.map((n) =>
+    n.relatedAccountId === accountId ? { ...n, read: true } : n
+  );
+  const updated: AdminRegistry = {
+    ...reg,
+    adminAccounts: updatedAccounts,
+    adminNotifications: updatedNotifications,
+  };
+  saveAdminRegistry(updated);
+  return updated;
+}
+
+export function authenticateAdminCredentials(
+  identifier: string,
+  secret: string
+): { ok: true; label: string } | { ok: false; reason: string } {
+  const cleanId = identifier.trim().toLowerCase();
+  const cleanSecret = secret.trim();
+
+  // Master club admin access code
+  if (cleanSecret.toUpperCase() === "PGMC-ADMIN-2026") {
+    return { ok: true, label: cleanId || "admin@presidentgolf-yamoussoukro.ci" };
+  }
+
+  // Check approved custom admin accounts
+  const reg = loadAdminRegistry();
+  const match = reg.adminAccounts.find(
+    (a) => a.email.toLowerCase() === cleanId && a.password === cleanSecret
+  );
+  if (!match) {
+    return {
+      ok: false,
+      reason: "Identifiants administrateur invalides.",
+    };
+  }
+  if (match.status === "En attente") {
+    const expired = Date.now() > new Date(match.expiresAt).getTime();
+    return {
+      ok: false,
+      reason: expired
+        ? "Le délai de confirmation de 3 heures a expiré. Veuillez soumettre une nouvelle demande."
+        : `Compte en attente de confirmation par e-mail (délai de 3h jusqu'à ${new Date(
+            match.expiresAt
+          ).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}).`,
+    };
+  }
+  if (match.status === "Refusé") {
+    return { ok: false, reason: "Cette demande de compte administrateur a été refusée." };
+  }
+  return { ok: true, label: match.email };
 }
 
 export function loadMessagesForMember(member: MemberProfile): ClubMessageRecord[] {

@@ -23,7 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <footer className="footer">
           <div className="container row" style={{ flexWrap: "wrap" }}>
             <span>President Golf Members Club · Yamoussoukro · Côte d&apos;Ivoire</span>
-            <Link href="/admin" style={{ color: "#c89f53", textDecoration: "none", fontWeight: 600 }}>
+            <Link href="/admin-login" style={{ color: "#c89f53", textDecoration: "none", fontWeight: 600 }}>
               Administration Club
             </Link>
           </div>
