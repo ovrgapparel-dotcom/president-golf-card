@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, Flag } from "lucide-react";
+import { Flag } from "lucide-react";
 import { PageHeroBanner } from "@/components/page-hero-banner";
 import { MembersClubPortal } from "@/components/members-club-portal";
 
@@ -10,17 +10,13 @@ export default function MembersClubPage() {
         eyebrow="President Golf Members Club · Yamoussoukro"
         title="Espace"
         titleHighlight="Membre"
-        description="Portail d'accès réservé aux membres : carte digitale, index WHS, réservation de départs, classement officiel, tournois et actualités du Club House."
+        description="Portail unifié des membres : profil & historique persistant, réservation de départs, tournois, Hôtel Président, boutique Pro-Shop et actualités du club."
         bgImage="/images/clubhouse-aerial.jpg"
         badge="ACCÈS PRIVÉ MEMBRES"
       >
         <Link className="btn btn-gold btn-icon" href="/round/new">
           <Flag size={16} strokeWidth={2} />
           <span>Nouvelle partie</span>
-        </Link>
-        <Link className="btn btn-outline-white btn-icon" href="/services">
-          <Building2 size={16} strokeWidth={2} />
-          <span>Hôtel &amp; Boutique</span>
         </Link>
       </PageHeroBanner>
 

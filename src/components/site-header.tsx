@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   BookOpen,
-  Building2,
   ClipboardList,
   Compass,
   Flag,
@@ -50,10 +49,6 @@ export function SiteHeader() {
           <Link href="/course" className="nav-link nav-link-icon">
             <Compass size={15} strokeWidth={1.8} className="nav-gold-icon" />
             <span>Parcours 3D</span>
-          </Link>
-          <Link href="/services" className="nav-link nav-link-icon">
-            <Building2 size={15} strokeWidth={1.8} className="nav-gold-icon" />
-            <span>Hôtel &amp; Boutique</span>
           </Link>
           <Link href="/club" className="nav-link nav-link-member">
             <ShieldCheck size={15} strokeWidth={1.9} />
@@ -109,14 +104,6 @@ export function SiteHeader() {
           >
             <Compass size={16} strokeWidth={1.8} className="nav-gold-icon" />
             <span>Parcours 3D</span>
-          </Link>
-          <Link
-            href="/services"
-            className="mobile-nav-link"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            <Building2 size={16} strokeWidth={1.8} className="nav-gold-icon" />
-            <span>Hôtel &amp; Boutique</span>
           </Link>
           <Link
             href="/club"

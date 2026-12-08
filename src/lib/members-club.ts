@@ -347,11 +347,25 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
 
 const KEYS = {
   profile: "pgmc_member_profile_v1",
+  activeMemberId: "pgmc_active_member_id_v1",
   bookings: "pgmc_tee_bookings_v1",
   tournaments: "pgmc_tournament_regs_v1",
   hotelRequests: "pgmc_hotel_requests_v1",
   boutiqueCart: "pgmc_boutique_cart_v1",
 } as const;
+
+export type MemberOrderRecord = {
+  id: string;
+  items: { name: string; qty: number; priceFcfa: number }[];
+  totalFcfa: number;
+  createdAt: string;
+};
+
+function scopedKey(baseKey: string): string {
+  if (typeof window === "undefined") return baseKey;
+  const activeId = window.localStorage.getItem(KEYS.activeMemberId);
+  return activeId ? `${baseKey}:${activeId}` : baseKey;
+}
 
 export function formatFcfa(amount: number): string {
   return `${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} FCFA`;
@@ -371,12 +385,15 @@ export function loadMemberProfile(): MemberProfile {
 export function saveMemberProfile(profile: MemberProfile): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(KEYS.profile, JSON.stringify(profile));
+  if (profile.signedIn && profile.id) {
+    window.localStorage.setItem(KEYS.activeMemberId, profile.id);
+  }
 }
 
 export function loadTeeBookings(): TeeTimeBooking[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(KEYS.bookings);
+    const raw = window.localStorage.getItem(scopedKey(KEYS.bookings));
     return raw ? (JSON.parse(raw) as TeeTimeBooking[]) : [];
   } catch {
     return [];
@@ -385,13 +402,13 @@ export function loadTeeBookings(): TeeTimeBooking[] {
 
 export function saveTeeBookings(bookings: TeeTimeBooking[]): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(KEYS.bookings, JSON.stringify(bookings));
+  window.localStorage.setItem(scopedKey(KEYS.bookings), JSON.stringify(bookings));
 }
 
 export function loadTournamentRegs(): string[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(KEYS.tournaments);
+    const raw = window.localStorage.getItem(scopedKey(KEYS.tournaments));
     return raw ? (JSON.parse(raw) as string[]) : [];
   } catch {
     return [];
@@ -400,13 +417,13 @@ export function loadTournamentRegs(): string[] {
 
 export function saveTournamentRegs(ids: string[]): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(KEYS.tournaments, JSON.stringify(ids));
+  window.localStorage.setItem(scopedKey(KEYS.tournaments), JSON.stringify(ids));
 }
 
 export function loadHotelRequests(): HotelBookingRequest[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(KEYS.hotelRequests);
+    const raw = window.localStorage.getItem(scopedKey(KEYS.hotelRequests));
     return raw ? (JSON.parse(raw) as HotelBookingRequest[]) : [];
   } catch {
     return [];
@@ -415,13 +432,13 @@ export function loadHotelRequests(): HotelBookingRequest[] {
 
 export function saveHotelRequests(reqs: HotelBookingRequest[]): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(KEYS.hotelRequests, JSON.stringify(reqs));
+  window.localStorage.setItem(scopedKey(KEYS.hotelRequests), JSON.stringify(reqs));
 }
 
 export function loadBoutiqueCart(): Record<string, number> {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(KEYS.boutiqueCart);
+    const raw = window.localStorage.getItem(scopedKey(KEYS.boutiqueCart));
     return raw ? (JSON.parse(raw) as Record<string, number>) : {};
   } catch {
     return {};
@@ -430,5 +447,20 @@ export function loadBoutiqueCart(): Record<string, number> {
 
 export function saveBoutiqueCart(cart: Record<string, number>): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(KEYS.boutiqueCart, JSON.stringify(cart));
+  window.localStorage.setItem(scopedKey(KEYS.boutiqueCart), JSON.stringify(cart));
+}
+
+export function loadBoutiqueOrders(): MemberOrderRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(scopedKey("pgmc_boutique_orders_v1"));
+    return raw ? (JSON.parse(raw) as MemberOrderRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveBoutiqueOrders(orders: MemberOrderRecord[]): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(scopedKey("pgmc_boutique_orders_v1"), JSON.stringify(orders));
 }

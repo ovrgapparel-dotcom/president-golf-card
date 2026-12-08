@@ -11,10 +11,13 @@ import {
   PARTNER_SECTORS,
   formatFcfa,
   loadBoutiqueCart,
+  loadBoutiqueOrders,
   loadHotelRequests,
   saveBoutiqueCart,
+  saveBoutiqueOrders,
   saveHotelRequests,
   type HotelBookingRequest,
+  type MemberOrderRecord,
 } from "@/lib/members-club";
 
 export function HotelBoutiqueHub() {
@@ -29,11 +32,13 @@ export function HotelBoutiqueHub() {
   const [hotelMsg, setHotelMsg] = useState<string | null>(null);
 
   const [cart, setCart] = useState<Record<string, number>>({});
+  const [boutiqueOrders, setBoutiqueOrders] = useState<MemberOrderRecord[]>([]);
   const [orderMsg, setOrderMsg] = useState<string | null>(null);
 
   useEffect(() => {
     setHotelRequests(loadHotelRequests());
     setCart(loadBoutiqueCart());
+    setBoutiqueOrders(loadBoutiqueOrders());
   }, []);
 
   const activeRoomTour =
@@ -80,6 +85,19 @@ export function HotelBoutiqueHub() {
 
   function handleConfirmBoutiqueOrder() {
     if (cartCount === 0) return;
+    const record: MemberOrderRecord = {
+      id: `ord-${Date.now()}`,
+      items: cartItems.map((p) => ({
+        name: p.name,
+        qty: cart[p.id] || 1,
+        priceFcfa: p.priceFcfa,
+      })),
+      totalFcfa: cartTotal,
+      createdAt: new Date().toISOString(),
+    };
+    const updatedOrders = [record, ...boutiqueOrders];
+    setBoutiqueOrders(updatedOrders);
+    saveBoutiqueOrders(updatedOrders);
     setCart({});
     saveBoutiqueCart({});
     setOrderMsg(
@@ -467,6 +485,25 @@ export function HotelBoutiqueHub() {
             </button>
           </div>
         </div>
+
+        {boutiqueOrders.length > 0 && (
+          <div className="panel stack">
+            <h3 style={{ margin: 0 }}>Historique des Réservations Pro-Shop ({boutiqueOrders.length})</h3>
+            <div className="stack">
+              {boutiqueOrders.map((ord) => (
+                <div key={ord.id} className="booking-item-card row" style={{ flexWrap: "wrap" }}>
+                  <div>
+                    <strong>{ord.items.map((i) => `${i.qty}× ${i.name}`).join(" · ")}</strong>
+                    <div className="muted small">
+                      {new Date(ord.createdAt).toLocaleDateString("fr-FR")}
+                    </div>
+                  </div>
+                  <strong style={{ color: "var(--green)" }}>{formatFcfa(ord.totalFcfa)}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* SECTION 4: ÉCOSYSTÈME PARTENAIRES & ACTIVATIONS (PHASE 3) */}
