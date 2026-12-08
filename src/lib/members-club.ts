@@ -96,6 +96,7 @@ export type PartnerBrand = {
   sector: string;
   tagline: string;
   monogram: string;
+  logo: string;
   redirectUrl: string;
   active: boolean;
 };
@@ -272,7 +273,7 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
     name: "Coffret 12 Balles Tour · Logo Club",
     description: "Balles 3 pièces uréthane à contrôle élevé, marquées President Golf Members Club.",
     priceFcfa: 35000,
-    image: "/images/products/balles-tour-12.svg",
+    image: "/images/products/balles-tour-12.jpg",
   },
   {
     id: "gant-cabretta",
@@ -288,7 +289,7 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
     name: "Serviette Microfibre & Relève-Pitch Or",
     description: "Ensemble pratique avec mousqueton pour sac de golf et relève-pitch gravé 1979.",
     priceFcfa: 22000,
-    image: "/images/products/serviette-sac.svg",
+    image: "/images/products/serviette-sac.jpg",
   },
   {
     id: "parapluie-golf",
@@ -296,7 +297,7 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
     name: "Parapluie Double-Toile 68\"",
     description: "Protection solaire et pluie grand format aux couleurs officielles du club.",
     priceFcfa: 28000,
-    image: "/images/products/parapluie-golf.svg",
+    image: "/images/products/parapluie-golf.jpg",
   },
 ];
 
@@ -405,11 +406,12 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
 export const PARTNER_BRANDS: PartnerBrand[] = [
   {
     id: "partner-sonapie",
-    name: "Hôtel Président · SONAPIE",
-    sector: "Hospitalité 5 Étoiles",
-    tagline: "Suites panoramiques & privilèges hôteliers officiels",
-    monogram: "HP",
-    redirectUrl: "https://www.hotelpresident.ci/reservation",
+    name: "SONAPIE · Hôtel Président",
+    sector: "Gestion Immobilière & Hospitalité 5★",
+    tagline: "Société Nationale de gestion du Patrimoine Immobilier de l'État",
+    monogram: "SN",
+    logo: "/images/partners/logo-sonapie.png",
+    redirectUrl: "https://sonapie.ci/",
     active: true,
   },
   {
@@ -417,7 +419,8 @@ export const PARTNER_BRANDS: PartnerBrand[] = [
     name: "Banque Privée Éburnie",
     sector: "Banque & Services Financiers",
     tagline: "Gestion patrimoniale & sponsoring Coupe du Président",
-    monogram: "BP",
+    monogram: "BPE",
+    logo: "/images/partners/logo-banque.jpg",
     redirectUrl: "https://www.presidentgolf-yamoussoukro.ci/#partenaires",
     active: true,
   },
@@ -427,6 +430,7 @@ export const PARTNER_BRANDS: PartnerBrand[] = [
     sector: "Automobile & Mobilité",
     tagline: "Flotte berlines VIP & navettes aéroport Yamoussoukro",
     monogram: "PM",
+    logo: "/images/partners/logo-auto.jpg",
     redirectUrl: "https://www.presidentgolf-yamoussoukro.ci/#partenaires",
     active: true,
   },
@@ -436,6 +440,7 @@ export const PARTNER_BRANDS: PartnerBrand[] = [
     sector: "Montres & Accessoires",
     tagline: "Chronographes officiels & trophée du Trou n° 18",
     monogram: "MC",
+    logo: "/images/partners/logo-horlogerie.jpg",
     redirectUrl: "https://www.presidentgolf-yamoussoukro.ci/#partenaires",
     active: true,
   },
@@ -444,7 +449,8 @@ export const PARTNER_BRANDS: PartnerBrand[] = [
     name: "Ivoire Fibre & Connect",
     sector: "Télécoms & Technologie",
     tagline: "Couverture fibre haut débit au Club House & télémétrie",
-    monogram: "IF",
+    monogram: "IFC",
+    logo: "/images/partners/logo-telecom.jpg",
     redirectUrl: "https://www.presidentgolf-yamoussoukro.ci/#partenaires",
     active: true,
   },
@@ -454,6 +460,7 @@ export const PARTNER_BRANDS: PartnerBrand[] = [
     sector: "Gastronomie & Grands Crus",
     tagline: "Dégustations privées & dîners de gala au Salon Panoramic",
     monogram: "CL",
+    logo: "/images/partners/logo-caves-du-lac.svg",
     redirectUrl: "https://www.presidentgolf-yamoussoukro.ci/#partenaires",
     active: true,
   },
@@ -756,10 +763,25 @@ export function loadAdminRegistry(): AdminRegistry {
     const raw = window.localStorage.getItem(ADMIN_REGISTRY_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<AdminRegistry>;
+    const mergedPartners = parsed.partners?.length
+      ? parsed.partners.map((p) => {
+          const def = PARTNER_BRANDS.find((b) => b.id === p.id);
+          if (!def) return p;
+          const isOldSonapieUrl =
+            p.id === "partner-sonapie" &&
+            p.redirectUrl === "https://www.hotelpresident.ci/reservation";
+          return {
+            ...def,
+            ...p,
+            logo: p.logo || def.logo,
+            redirectUrl: isOldSonapieUrl ? def.redirectUrl : p.redirectUrl || def.redirectUrl,
+          };
+        })
+      : PARTNER_BRANDS;
     return {
       members: parsed.members?.length ? parsed.members : DEFAULT_ADMIN_MEMBERS,
       news: parsed.news?.length ? parsed.news : CLUB_NEWS,
-      partners: parsed.partners?.length ? parsed.partners : PARTNER_BRANDS,
+      partners: mergedPartners,
     };
   } catch {
     return fallback;

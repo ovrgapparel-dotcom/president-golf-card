@@ -615,26 +615,29 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
                 suivis de retrait apparaîtront ici.
               </p>
             ) : (
-              <div className="stack">
+              <div className="order-history-grid">
                 {boutiqueOrders.map((ord) => (
-                  <div
-                    key={ord.id}
-                    className="booking-item-card row"
-                    style={{ flexWrap: "wrap", gap: 12 }}
-                  >
-                    <div className="stack" style={{ gap: 4 }}>
-                      <div className="row" style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                  <div key={ord.id} className="order-history-card">
+                    <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                      <div className="row" style={{ gap: 8 }}>
                         <span className="gallery-tag">{ord.invoiceNumber}</span>
                         <span className="badge-verified">{ord.pickup.status}</span>
                       </div>
-                      <strong>{ord.items.map((i) => `${i.qty}× ${i.name}`).join(" · ")}</strong>
-                      <div className="muted small">
-                        Retrait : {ord.pickup.location} · {ord.pickup.date} ({ord.pickup.timeSlot}) ·{" "}
-                        {ord.billing.paymentMethod}
-                      </div>
+                      <span className="muted small">
+                        {new Date(ord.createdAt).toLocaleDateString("fr-FR")}
+                      </span>
                     </div>
-                    <div className="row" style={{ gap: 12 }}>
-                      <strong style={{ color: "var(--gold)" }}>{formatFcfa(ord.totalFcfa)}</strong>
+                    <strong style={{ fontSize: 13, color: "#eae4d7", lineHeight: 1.45 }}>
+                      {ord.items.map((i) => `${i.qty}× ${i.name}`).join(" · ")}
+                    </strong>
+                    <div className="muted small">
+                      Retrait : {ord.pickup.location} · {ord.pickup.date} ({ord.pickup.timeSlot}) ·{" "}
+                      {ord.billing.paymentMethod}
+                    </div>
+                    <div className="order-history-footer">
+                      <strong style={{ color: "var(--gold)", fontSize: 15 }}>
+                        {formatFcfa(ord.totalFcfa)}
+                      </strong>
                       <button
                         type="button"
                         className="btn btn-gold small btn-icon"
@@ -795,26 +798,29 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
                 suivis de retrait apparaîtront ici.
               </p>
             ) : (
-              <div className="stack">
+              <div className="order-history-grid">
                 {boutiqueOrders.map((ord) => (
-                  <div
-                    key={ord.id}
-                    className="booking-item-card row"
-                    style={{ flexWrap: "wrap", gap: 12 }}
-                  >
-                    <div className="stack" style={{ gap: 4 }}>
-                      <div className="row" style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                  <div key={ord.id} className="order-history-card">
+                    <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                      <div className="row" style={{ gap: 8 }}>
                         <span className="gallery-tag">{ord.invoiceNumber}</span>
                         <span className="badge-verified">{ord.pickup.status}</span>
                       </div>
-                      <strong>{ord.items.map((i) => `${i.qty}× ${i.name}`).join(" · ")}</strong>
-                      <div className="muted small">
-                        Retrait : {ord.pickup.location} · {ord.pickup.date} ({ord.pickup.timeSlot}) ·{" "}
-                        {ord.billing.paymentMethod}
-                      </div>
+                      <span className="muted small">
+                        {new Date(ord.createdAt).toLocaleDateString("fr-FR")}
+                      </span>
                     </div>
-                    <div className="row" style={{ gap: 12 }}>
-                      <strong style={{ color: "var(--gold)" }}>{formatFcfa(ord.totalFcfa)}</strong>
+                    <strong style={{ fontSize: 13, color: "#eae4d7", lineHeight: 1.45 }}>
+                      {ord.items.map((i) => `${i.qty}× ${i.name}`).join(" · ")}
+                    </strong>
+                    <div className="muted small">
+                      Retrait : {ord.pickup.location} · {ord.pickup.date} ({ord.pickup.timeSlot}) ·{" "}
+                      {ord.billing.paymentMethod}
+                    </div>
+                    <div className="order-history-footer">
+                      <strong style={{ color: "var(--gold)", fontSize: 15 }}>
+                        {formatFcfa(ord.totalFcfa)}
+                      </strong>
                       <button
                         type="button"
                         className="btn btn-gold small btn-icon"

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
+  ArrowDown,
   ArrowRight,
   Building2,
   ClipboardList,
@@ -61,7 +62,6 @@ export function HotelBoutiqueHub() {
 
   const [cart, setCart] = useState<Record<string, number>>({});
   const [boutiqueOrders, setBoutiqueOrders] = useState<MemberOrderRecord[]>([]);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [lastConfirmedOrder, setLastConfirmedOrder] = useState<MemberOrderRecord | null>(null);
   const [partnerBrands, setPartnerBrands] = useState<PartnerBrand[]>(PARTNER_BRANDS);
 
@@ -95,13 +95,17 @@ export function HotelBoutiqueHub() {
   const cartTotal = cartItems.reduce((sum, p) => sum + p.priceFcfa * (cart[p.id] || 0), 0);
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
 
-  function handleSelectServiceNextStep(serviceId: string) {
-    setSelectedServiceId(serviceId);
-    setBookingMode("concierge");
-    const target = document.getElementById("hotel-reservation-form");
+  function scrollToElement(id: string) {
+    const target = document.getElementById(id);
     if (target) {
       target.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+  }
+
+  function handleSelectServiceNextStep(serviceId: string) {
+    setSelectedServiceId(serviceId);
+    setBookingMode("concierge");
+    scrollToElement("hotel-reservation-form");
   }
 
   function handleSubmitHotelRequest(e: React.FormEvent) {
@@ -137,9 +141,6 @@ export function HotelBoutiqueHub() {
     }
     setCart(nextCart);
     saveBoutiqueCart(nextCart);
-    if (Object.keys(nextCart).length === 0) {
-      setCheckoutOpen(false);
-    }
   }
 
   function handleCompleteBillingCheckout(e: React.FormEvent) {
@@ -179,7 +180,6 @@ export function HotelBoutiqueHub() {
     saveBoutiqueOrders(updatedOrders);
     setCart({});
     saveBoutiqueCart({});
-    setCheckoutOpen(false);
     setLastConfirmedOrder(record);
   }
 
@@ -288,7 +288,6 @@ export function HotelBoutiqueHub() {
           ))}
         </div>
 
-        {/* Switch between Concierge Request & Official Hôtel Président Reservation Embed */}
         <div id="hotel-reservation-form" className="club-tabs-bar">
           <button
             type="button"
@@ -429,7 +428,6 @@ export function HotelBoutiqueHub() {
             </form>
 
             <div className="stack">
-              {/* Official Hotel Contacts */}
               <div className="panel stack">
                 <span className="gallery-tag">Contact Officiel</span>
                 <h3 style={{ margin: 0 }}>Réservations Hôtel Président</h3>
@@ -481,15 +479,30 @@ export function HotelBoutiqueHub() {
 
       {/* SECTION 3: BOUTIQUE OFFICIELLE PRO-SHOP */}
       <section id="boutique" className="stack" style={{ gap: 18 }}>
-        <div className="section-header-luxury" style={{ textAlign: "left", margin: 0 }}>
-          <span className="eyebrow-gold">Pro-Shop Officiel · Club House</span>
-          <h2 className="section-title-luxury">
-            Boutique <span className="gold-gradient-text">President Golf Members Club</span>
-          </h2>
-          <p className="section-desc-luxury" style={{ margin: "6px 0 0" }}>
-            Ajoutez vos équipements et tenues officielles au panier, finalisez la facturation et
-            retirez votre commande au Pro-Shop ou à la réception de l&apos;Hôtel Président.
-          </p>
+        <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
+          <div className="section-header-luxury" style={{ textAlign: "left", margin: 0 }}>
+            <span className="eyebrow-gold">Pro-Shop Officiel · Club House</span>
+            <h2 className="section-title-luxury">
+              Boutique <span className="gold-gradient-text">President Golf Members Club</span>
+            </h2>
+            <p className="section-desc-luxury" style={{ margin: "6px 0 0" }}>
+              Sélectionnez vos équipements et tenues officielles puis finalisez la facturation en
+              bas de page.
+            </p>
+          </div>
+          {cartCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-gold small btn-icon"
+              onClick={() => scrollToElement("checkout-history")}
+            >
+              <ShoppingBag size={14} />
+              <span>
+                Panier ({cartCount}) · {formatFcfa(cartTotal)}
+              </span>
+              <ArrowDown size={14} />
+            </button>
+          )}
         </div>
 
         <div className="grid-3">
@@ -552,229 +565,9 @@ export function HotelBoutiqueHub() {
             );
           })}
         </div>
-
-        {/* Cart Summary Bar */}
-        <div className="panel row" style={{ flexWrap: "wrap" }}>
-          <div className="row" style={{ gap: 12 }}>
-            <ShoppingBag size={20} strokeWidth={1.8} className="luxury-svg-icon" />
-            <div>
-              <strong>
-                Panier Pro-Shop &amp; Partenaires ({cartCount} article{cartCount > 1 ? "s" : ""})
-              </strong>
-              <div className="muted small">
-                Facturation détaillée · Retrait au Club House ou à l&apos;Hôtel Président
-              </div>
-            </div>
-          </div>
-          <div className="row" style={{ gap: 14, flexWrap: "wrap" }}>
-            <strong style={{ fontSize: 18, color: "var(--gold)" }}>{formatFcfa(cartTotal)}</strong>
-            <button
-              type="button"
-              className="btn btn-gold btn-icon"
-              disabled={cartCount === 0}
-              onClick={() => setCheckoutOpen((prev) => !prev)}
-            >
-              <span>{checkoutOpen ? "Masquer la facturation" : "Facturation & Retrait"}</span>
-              <ArrowRight size={15} strokeWidth={2} />
-            </button>
-          </div>
-        </div>
-
-        {/* Billing & Pickup Checkout Form */}
-        {checkoutOpen && cartCount > 0 && (
-          <form onSubmit={handleCompleteBillingCheckout} className="panel stack" style={{ gap: 18 }}>
-            <div className="row" style={{ flexWrap: "wrap" }}>
-              <div>
-                <span className="gallery-tag">Finalisation de Commande</span>
-                <h3 style={{ margin: "6px 0 0" }}>Facturation &amp; Retrait au Club</h3>
-              </div>
-              <strong style={{ fontSize: 18, color: "var(--gold)" }}>
-                Total : {formatFcfa(cartTotal)}
-              </strong>
-            </div>
-
-            <div className="booking-item-card stack" style={{ gap: 6 }}>
-              <span className="muted small">Récapitulatif des articles</span>
-              {cartItems.map((item) => (
-                <div key={item.id} className="row" style={{ fontSize: 13 }}>
-                  <span>
-                    {cart[item.id]}× {item.name}
-                  </span>
-                  <strong>{formatFcfa(item.priceFcfa * (cart[item.id] || 1))}</strong>
-                </div>
-              ))}
-            </div>
-
-            <div className="grid-2">
-              <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="bill-name">Nom de facturation</label>
-                <input
-                  id="bill-name"
-                  type="text"
-                  value={billingName}
-                  onChange={(e) => setBillingName(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="bill-email">E-mail de facturation</label>
-                <input
-                  id="bill-email"
-                  type="email"
-                  value={billingEmail}
-                  onChange={(e) => setBillingEmail(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="grid-2">
-              <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="bill-phone">Téléphone</label>
-                <input
-                  id="bill-phone"
-                  type="tel"
-                  value={billingPhone}
-                  onChange={(e) => setBillingPhone(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="bill-payment">Mode de règlement</label>
-                <select
-                  id="bill-payment"
-                  value={paymentMethod}
-                  onChange={(e) =>
-                    setPaymentMethod(e.target.value as OrderBillingInfo["paymentMethod"])
-                  }
-                >
-                  <option value="Compte Membre">Compte Membre (Facturation mensuelle)</option>
-                  <option value="Paiement au Club House">Paiement au Club House (CB / Espèces)</option>
-                  <option value="Mobile Money">Mobile Money (Orange / MTN / Wave)</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid-3">
-              <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="pickup-location">Point de retrait</label>
-                <select
-                  id="pickup-location"
-                  value={pickupLocation}
-                  onChange={(e) =>
-                    setPickupLocation(e.target.value as OrderPickupInfo["location"])
-                  }
-                >
-                  <option value="Pro-Shop · Club House">Pro-Shop · Club House</option>
-                  <option value="Réception Hôtel Président">Réception Hôtel Président</option>
-                </select>
-              </div>
-              <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="pickup-date">Date de retrait</label>
-                <input
-                  id="pickup-date"
-                  type="date"
-                  value={pickupDate}
-                  onChange={(e) => setPickupDate(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="pickup-slot">Créneau horaire</label>
-                <select
-                  id="pickup-slot"
-                  value={pickupSlot}
-                  onChange={(e) => setPickupSlot(e.target.value)}
-                >
-                  {PICKUP_SLOTS.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="row" style={{ flexWrap: "wrap", justifyContent: "flex-end", gap: 10 }}>
-              <button
-                type="button"
-                className="btn btn-outline small"
-                onClick={() => setCheckoutOpen(false)}
-              >
-                Annuler
-              </button>
-              <button type="submit" className="btn btn-gold btn-icon">
-                <Receipt size={16} strokeWidth={2} />
-                <span>Confirmer &amp; Générer Facture PDF</span>
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Confirmed Order + Branded PDF Invoice Action */}
-        {lastConfirmedOrder && (
-          <div className="notice row" style={{ flexWrap: "wrap", gap: 12 }}>
-            <div>
-              <strong>
-                Commande {lastConfirmedOrder.invoiceNumber} confirmée !
-              </strong>{" "}
-              Retrait prévu le {lastConfirmedOrder.pickup.date} ({lastConfirmedOrder.pickup.timeSlot}) à{" "}
-              <strong>{lastConfirmedOrder.pickup.location}</strong>.
-            </div>
-            <button
-              type="button"
-              className="btn btn-gold small btn-icon"
-              onClick={() => openBrandedInvoicePdf(lastConfirmedOrder)}
-            >
-              <FileText size={14} strokeWidth={2} />
-              <span>Télécharger Facture PDF</span>
-            </button>
-          </div>
-        )}
-
-        {/* Account Purchase History */}
-        {boutiqueOrders.length > 0 && (
-          <div className="panel stack">
-            <div className="row" style={{ flexWrap: "wrap" }}>
-              <h3 style={{ margin: 0 }}>Historique des Achats &amp; Factures ({boutiqueOrders.length})</h3>
-              <span className="muted small">Factures officielles imprimables en PDF</span>
-            </div>
-            <div className="stack">
-              {boutiqueOrders.map((ord) => (
-                <div key={ord.id} className="booking-item-card row" style={{ flexWrap: "wrap", gap: 12 }}>
-                  <div className="stack" style={{ gap: 4 }}>
-                    <div className="row" style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}>
-                      <span className="gallery-tag">{ord.invoiceNumber}</span>
-                      <span className="badge-verified">{ord.pickup.status}</span>
-                    </div>
-                    <strong>{ord.items.map((i) => `${i.qty}× ${i.name}`).join(" · ")}</strong>
-                    <div className="muted small" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                      <MapPin size={12} />
-                      <span>
-                        {ord.pickup.location} · {ord.pickup.date} ({ord.pickup.timeSlot}) ·{" "}
-                        {ord.billing.paymentMethod}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="row" style={{ gap: 12 }}>
-                    <strong style={{ color: "var(--gold)" }}>{formatFcfa(ord.totalFcfa)}</strong>
-                    <button
-                      type="button"
-                      className="btn btn-outline small btn-icon"
-                      onClick={() => openBrandedInvoicePdf(ord)}
-                    >
-                      <FileText size={14} strokeWidth={2} />
-                      <span>Facture PDF</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </section>
 
-      {/* SECTION 4: ÉCOSYSTÈME PARTENAIRES & ACTIVATIONS (EN BAS DE PAGE) */}
+      {/* SECTION 4: ÉCOSYSTÈME PARTENAIRES & ACTIVATIONS */}
       <section id="partenaires" className="stack" style={{ gap: 18 }}>
         <div className="section-header-luxury" style={{ textAlign: "left", margin: 0 }}>
           <span className="eyebrow-gold">Écosystème Business &amp; Activation de Marques</span>
@@ -782,12 +575,11 @@ export function HotelBoutiqueHub() {
             Partenaires &amp; <span className="gold-gradient-text">Expériences sur le Parcours</span>
           </h2>
           <p className="section-desc-luxury" style={{ margin: "6px 0 0" }}>
-            Sélection de produits partenaires disponibles à la commande et marques officielles du
-            President Golf Members Club.
+            Sélection de produits partenaires disponibles à la commande et logos officiels de nos
+            partenaires.
           </p>
         </div>
 
-        {/* Listed Partner Products — all with Add to Cart buttons */}
         <div className="grid-3">
           {PARTNER_PRODUCT_DEMOS.map((item) => {
             const qty = cart[item.id] || 0;
@@ -853,32 +645,44 @@ export function HotelBoutiqueHub() {
         <div className="panel stack" style={{ gap: 14 }}>
           <div className="row" style={{ flexWrap: "wrap" }}>
             <strong>Partenaires Officiels · Accès Direct</strong>
-            <span className="muted small">Cliquez sur un logo partenaire pour ouvrir son portail</span>
+            <span className="muted small">Cliquez sur un logo partenaire pour ouvrir son site officiel</span>
           </div>
           <div className="grid-3">
-            {partnerBrands.map((brand) => (
-              <a
-                key={brand.id}
-                href={brand.redirectUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="partner-logo-card"
-              >
-                <div className="partner-logo-monogram" aria-hidden="true">
-                  {brand.monogram}
-                </div>
-                <div className="stack" style={{ gap: 3, minWidth: 0, flex: 1 }}>
-                  <div className="row" style={{ gap: 6 }}>
-                    <strong style={{ fontSize: 14, color: "#e7cf98" }}>{brand.name}</strong>
-                    <ExternalLink size={13} className="luxury-svg-icon" />
+            {partnerBrands.map((brand) => {
+              const isLightLogo = brand.id === "partner-sonapie";
+              return (
+                <a
+                  key={brand.id}
+                  href={brand.redirectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="partner-logo-card"
+                >
+                  <div
+                    className={`partner-logo-img-wrap ${isLightLogo ? "light-logo" : ""}`}
+                  >
+                    <Image
+                      src={brand.logo || "/images/partners/logo-banque.jpg"}
+                      alt={brand.name}
+                      fill
+                      sizes="64px"
+                      style={{ objectFit: isLightLogo ? "contain" : "cover", padding: isLightLogo ? 4 : 0 }}
+                      unoptimized={brand.logo?.endsWith(".svg")}
+                    />
                   </div>
-                  <span className="muted small">{brand.sector}</span>
-                  <span className="small" style={{ color: "#b6af9e", lineHeight: 1.35 }}>
-                    {brand.tagline}
-                  </span>
-                </div>
-              </a>
-            ))}
+                  <div className="stack" style={{ gap: 3, minWidth: 0, flex: 1 }}>
+                    <div className="row" style={{ gap: 6 }}>
+                      <strong style={{ fontSize: 14, color: "#e7cf98" }}>{brand.name}</strong>
+                      <ExternalLink size={13} className="luxury-svg-icon" />
+                    </div>
+                    <span className="muted small">{brand.sector}</span>
+                    <span className="small" style={{ color: "#b6af9e", lineHeight: 1.35 }}>
+                      {brand.tagline}
+                    </span>
+                  </div>
+                </a>
+              );
+            })}
           </div>
         </div>
 
@@ -890,6 +694,283 @@ export function HotelBoutiqueHub() {
                 {sector}
               </span>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 5 (BOTTOM): PANIER, FACTURATION & HISTORIQUE DES ACHATS */}
+      <section id="checkout-history" className="stack" style={{ gap: 18 }}>
+        <div className="section-header-luxury" style={{ textAlign: "left", margin: 0 }}>
+          <span className="eyebrow-gold">Finalisation &amp; Suivi de Compte</span>
+          <h2 className="section-title-luxury">
+            Facturation, Retrait &amp; <span className="gold-gradient-text">Historique des Achats</span>
+          </h2>
+        </div>
+
+        {lastConfirmedOrder && (
+          <div className="notice row" style={{ flexWrap: "wrap", gap: 12 }}>
+            <div>
+              <strong>Commande {lastConfirmedOrder.invoiceNumber} confirmée !</strong> Retrait prévu
+              le {lastConfirmedOrder.pickup.date} ({lastConfirmedOrder.pickup.timeSlot}) à{" "}
+              <strong>{lastConfirmedOrder.pickup.location}</strong>.
+            </div>
+            <button
+              type="button"
+              className="btn btn-gold small btn-icon"
+              onClick={() => openBrandedInvoicePdf(lastConfirmedOrder)}
+            >
+              <FileText size={14} strokeWidth={2} />
+              <span>Télécharger Facture PDF</span>
+            </button>
+          </div>
+        )}
+
+        <div className="checkout-history-grid">
+          {/* LEFT: UNIFIED CART + BILLING & PICKUP CHECKOUT */}
+          <div className="panel stack" style={{ gap: 18 }}>
+            <div className="row" style={{ flexWrap: "wrap" }}>
+              <div className="row" style={{ gap: 10 }}>
+                <ShoppingBag size={20} strokeWidth={1.8} className="luxury-svg-icon" />
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 18 }}>
+                    Panier &amp; Facturation ({cartCount} article{cartCount > 1 ? "s" : ""})
+                  </h3>
+                  <span className="muted small">
+                    Retrait au Pro-Shop du Club House ou à l&apos;Hôtel Président
+                  </span>
+                </div>
+              </div>
+              <strong style={{ fontSize: 18, color: "var(--gold)" }}>{formatFcfa(cartTotal)}</strong>
+            </div>
+
+            {cartCount === 0 ? (
+              <div className="order-history-card">
+                <p className="muted small" style={{ margin: 0, lineHeight: 1.6 }}>
+                  Votre panier est actuellement vide. Ajoutez des articles depuis la{" "}
+                  <strong>Boutique Pro-Shop</strong> ou la sélection <strong>Partenaires</strong>{" "}
+                  ci-dessus pour lancer la facturation et choisir votre créneau de retrait.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleCompleteBillingCheckout} className="stack" style={{ gap: 16 }}>
+                {/* Itemized Cart Lines */}
+                <div className="order-history-card stack" style={{ gap: 10 }}>
+                  <span className="eyebrow-gold" style={{ fontSize: 10 }}>
+                    Articles sélectionnés
+                  </span>
+                  {cartItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="row"
+                      style={{ fontSize: 13, flexWrap: "wrap", gap: 8 }}
+                    >
+                      <span style={{ flex: 1, minWidth: 160 }}>
+                        <strong>{item.name}</strong>
+                      </span>
+                      <div className="row" style={{ gap: 8 }}>
+                        <button
+                          type="button"
+                          className="btn btn-outline small"
+                          style={{ padding: "4px 10px" }}
+                          onClick={() => updateCart(item.id, -1)}
+                        >
+                          −
+                        </button>
+                        <strong>{cart[item.id]}</strong>
+                        <button
+                          type="button"
+                          className="btn btn-outline small"
+                          style={{ padding: "4px 10px" }}
+                          onClick={() => updateCart(item.id, 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                      <strong style={{ minWidth: 95, textAlign: "right", color: "var(--gold)" }}>
+                        {formatFcfa(item.priceFcfa * (cart[item.id] || 1))}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Billing Details */}
+                <div className="stack" style={{ gap: 10 }}>
+                  <span className="eyebrow-gold" style={{ fontSize: 10 }}>
+                    1. Coordonnées &amp; Règlement
+                  </span>
+                  <div className="grid-2">
+                    <div className="field" style={{ margin: 0 }}>
+                      <label htmlFor="bill-name">Nom de facturation</label>
+                      <input
+                        id="bill-name"
+                        type="text"
+                        value={billingName}
+                        onChange={(e) => setBillingName(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="field" style={{ margin: 0 }}>
+                      <label htmlFor="bill-email">E-mail</label>
+                      <input
+                        id="bill-email"
+                        type="email"
+                        value={billingEmail}
+                        onChange={(e) => setBillingEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="grid-2">
+                    <div className="field" style={{ margin: 0 }}>
+                      <label htmlFor="bill-phone">Téléphone</label>
+                      <input
+                        id="bill-phone"
+                        type="tel"
+                        value={billingPhone}
+                        onChange={(e) => setBillingPhone(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="field" style={{ margin: 0 }}>
+                      <label htmlFor="bill-payment">Mode de règlement</label>
+                      <select
+                        id="bill-payment"
+                        value={paymentMethod}
+                        onChange={(e) =>
+                          setPaymentMethod(e.target.value as OrderBillingInfo["paymentMethod"])
+                        }
+                      >
+                        <option value="Compte Membre">Compte Membre</option>
+                        <option value="Paiement au Club House">Paiement au Club House</option>
+                        <option value="Mobile Money">Mobile Money</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pickup Schedule */}
+                <div className="stack" style={{ gap: 10 }}>
+                  <span className="eyebrow-gold" style={{ fontSize: 10 }}>
+                    2. Modalités de Retrait
+                  </span>
+                  <div className="grid-3">
+                    <div className="field" style={{ margin: 0 }}>
+                      <label htmlFor="pickup-location">Point de retrait</label>
+                      <select
+                        id="pickup-location"
+                        value={pickupLocation}
+                        onChange={(e) =>
+                          setPickupLocation(e.target.value as OrderPickupInfo["location"])
+                        }
+                      >
+                        <option value="Pro-Shop · Club House">Pro-Shop · Club House</option>
+                        <option value="Réception Hôtel Président">Réception Hôtel Président</option>
+                      </select>
+                    </div>
+                    <div className="field" style={{ margin: 0 }}>
+                      <label htmlFor="pickup-date">Date</label>
+                      <input
+                        id="pickup-date"
+                        type="date"
+                        value={pickupDate}
+                        onChange={(e) => setPickupDate(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="field" style={{ margin: 0 }}>
+                      <label htmlFor="pickup-slot">Créneau</label>
+                      <select
+                        id="pickup-slot"
+                        value={pickupSlot}
+                        onChange={(e) => setPickupSlot(e.target.value)}
+                      >
+                        {PICKUP_SLOTS.map((slot) => (
+                          <option key={slot} value={slot}>
+                            {slot}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn btn-gold btn-icon"
+                  style={{ justifyContent: "center" }}
+                >
+                  <Receipt size={16} strokeWidth={2} />
+                  <span>Confirmer &amp; Générer Facture PDF ({formatFcfa(cartTotal)})</span>
+                </button>
+              </form>
+            )}
+          </div>
+
+          {/* RIGHT: ACCOUNT PURCHASE HISTORY & PDF INVOICES */}
+          <div className="panel stack" style={{ gap: 14 }}>
+            <div className="row" style={{ flexWrap: "wrap" }}>
+              <div className="row" style={{ gap: 8 }}>
+                <FileText size={18} strokeWidth={1.9} className="luxury-svg-icon" />
+                <h3 style={{ margin: 0, fontSize: 18 }}>
+                  Historique des Achats ({boutiqueOrders.length})
+                </h3>
+              </div>
+              <span className="muted small">Factures PDF officielles</span>
+            </div>
+
+            {boutiqueOrders.length === 0 ? (
+              <div className="order-history-card">
+                <p className="muted small" style={{ margin: 0, lineHeight: 1.6 }}>
+                  Aucune commande enregistrée pour le moment. Vos factures et suivis de retrait
+                  apparaîtront ici après validation.
+                </p>
+              </div>
+            ) : (
+              <div className="stack" style={{ gap: 12 }}>
+                {boutiqueOrders.map((ord) => (
+                  <div key={ord.id} className="order-history-card">
+                    <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                      <div className="row" style={{ gap: 8 }}>
+                        <span className="gallery-tag">{ord.invoiceNumber}</span>
+                        <span className="badge-verified">{ord.pickup.status}</span>
+                      </div>
+                      <span className="muted small">
+                        {new Date(ord.createdAt).toLocaleDateString("fr-FR")}
+                      </span>
+                    </div>
+
+                    <div className="small" style={{ color: "#eae4d7", lineHeight: 1.45 }}>
+                      <strong>{ord.items.map((i) => `${i.qty}× ${i.name}`).join(" · ")}</strong>
+                    </div>
+
+                    <div
+                      className="muted small"
+                      style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}
+                    >
+                      <MapPin size={12} />
+                      <span>
+                        {ord.pickup.location} · {ord.pickup.date} ({ord.pickup.timeSlot}) ·{" "}
+                        {ord.billing.paymentMethod}
+                      </span>
+                    </div>
+
+                    <div className="order-history-footer">
+                      <strong style={{ color: "var(--gold)", fontSize: 15 }}>
+                        {formatFcfa(ord.totalFcfa)}
+                      </strong>
+                      <button
+                        type="button"
+                        className="btn btn-outline small btn-icon"
+                        onClick={() => openBrandedInvoicePdf(ord)}
+                      >
+                        <FileText size={14} strokeWidth={2} />
+                        <span>Facture PDF</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>

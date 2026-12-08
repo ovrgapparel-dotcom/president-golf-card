@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" fill="#0d0f0e"/>
+  <circle cx="120" cy="108" r="68" fill="none" stroke="#c89f53" stroke-width="2.5" opacity="0.85"/>
+  <circle cx="120" cy="108" r="58" fill="none" stroke="#7d2e3a" stroke-width="1.5" opacity="0.8"/>
+  <path d="M98 76h44l-4 30c-2 14-10 22-18 24-8-2-16-10-18-24z" fill="none" stroke="#e7cf98" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M102 95h36" stroke="#7d2e3a" stroke-width="2.5"/>
+  <path d="M120 130v24M104 154h32" stroke="#e7cf98" stroke-width="3" stroke-linecap="round"/>
+  <text x="120" y="198" text-anchor="middle" fill="#e7cf98" font-family="Georgia, serif" font-size="14" font-weight="700" letter-spacing="2">LES CAVES DU LAC</text>
+  <text x="120" y="216" text-anchor="middle" fill="#c89f53" font-family="sans-serif" font-size="9" letter-spacing="3">GASTRONOMIE</text>
+</svg>
