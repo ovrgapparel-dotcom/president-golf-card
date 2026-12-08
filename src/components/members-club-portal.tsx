@@ -14,6 +14,7 @@ import {
   LogIn,
   LogOut,
   Mail,
+  MailCheck,
   Newspaper,
   Pencil,
   PlayCircle,
@@ -21,6 +22,7 @@ import {
   ShoppingBag,
   Trophy,
   UserCheck,
+  UserPlus,
   X,
 } from "lucide-react";
 import {
@@ -29,6 +31,7 @@ import {
   DEFAULT_MEMBER_PROFILE,
   TEE_TIME_SLOTS,
   UPCOMING_TOURNAMENTS,
+  authenticateMemberSignIn,
   formatFcfa,
   isVideoMediaUrl,
   loadAdminRegistry,
@@ -42,6 +45,8 @@ import {
   saveMemberProfile,
   saveTeeBookings,
   saveTournamentRegs,
+  submitCustomerMemberSignup,
+  type AdminMemberRecord,
   type ClubMessageRecord,
   type ClubNewsItem,
   type MemberOrderRecord,
@@ -61,9 +66,18 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
   const [hydrated, setHydrated] = useState(false);
 
   // Sign-in portal form state
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [loginIdentifier, setLoginIdentifier] = useState(DEFAULT_MEMBER_PROFILE.id);
   const [loginPin, setLoginPin] = useState("1979");
   const [loginError, setLoginError] = useState<string | null>(null);
+
+  // Customer member sign-up state
+  const [signupName, setSignupName] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupHandicap, setSignupHandicap] = useState(18.0);
+  const [signupHomeTee, setSignupHomeTee] = useState<MemberProfile["homeTee"]>("Jaunes");
+  const [signupPin, setSignupPin] = useState("");
+  const [pendingSignup, setPendingSignup] = useState<AdminMemberRecord | null>(null);
 
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileSavedMsg, setProfileSavedMsg] = useState<string | null>(null);
@@ -111,16 +125,15 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
       setLoginError("Veuillez renseigner votre identifiant membre et votre code d'accès.");
       return;
     }
+    const auth = authenticateMemberSignIn(loginIdentifier, loginPin);
+    if (!auth.ok) {
+      setLoginError(auth.reason);
+      return;
+    }
     setLoginError(null);
-    const updated: MemberProfile = {
-      ...profile,
-      id: loginIdentifier.includes("@") ? profile.id : loginIdentifier.trim().toUpperCase(),
-      email: loginIdentifier.includes("@") ? loginIdentifier.trim() : profile.email,
-      signedIn: true,
-    };
-    setProfile(updated);
-    saveMemberProfile(updated);
-    refreshMemberHistory();
+    setProfile(auth.profile);
+    saveMemberProfile(auth.profile);
+    refreshMemberHistory(auth.profile);
   }
 
   function handleDemoSignIn() {
@@ -183,65 +196,232 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
     saveTournamentRegs(updated);
   }
 
+  function handleCustomerSignup(e: React.FormEvent) {
+    e.preventDefault();
+    if (!signupName.trim() || !signupEmail.trim() || !signupPin.trim()) return;
+    const created = submitCustomerMemberSignup({
+      fullName: signupName,
+      email: signupEmail,
+      handicapIndex: signupHandicap,
+      homeTee: signupHomeTee,
+      pin: signupPin,
+    });
+    setPendingSignup(created);
+    setSignupName("");
+    setSignupEmail("");
+    setSignupPin("");
+  }
+
   // SIGN-IN PORTAL GATE (shown before entering the Members' Space)
   if (hydrated && !profile.signedIn) {
     return (
       <div className="grid-2" style={{ alignItems: "stretch", gap: 24 }}>
-        <form onSubmit={handleMemberSignIn} className="panel luxury-panel stack" style={{ gap: 16 }}>
-          <div className="row">
-            <span className="gallery-tag">Portail Membre Officiel</span>
-            <ShieldCheck size={20} strokeWidth={1.8} className="luxury-svg-icon" />
-          </div>
-          <div>
-            <h2 style={{ margin: 0, fontSize: 24 }}>Connexion à l&apos;Espace Membre</h2>
-            <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.5 }}>
-              Connectez-vous pour retrouver votre historique persistant de parties, vos départs,
-              vos tournois et l&apos;ensemble des services Hôtel &amp; Boutique.
-            </p>
-          </div>
-
-          {loginError && <div className="notice">{loginError}</div>}
-
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="login-id">Identifiant Membre ou E-mail</label>
-            <input
-              id="login-id"
-              type="text"
-              placeholder="PGMC-1979-042"
-              value={loginIdentifier}
-              onChange={(e) => setLoginIdentifier(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="login-pin">Code d&apos;accès Membre</label>
-            <input
-              id="login-pin"
-              type="password"
-              placeholder="••••"
-              value={loginPin}
-              onChange={(e) => setLoginPin(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="stack" style={{ gap: 10, marginTop: 4 }}>
-            <button type="submit" className="btn btn-primary btn-icon" style={{ justifyContent: "center" }}>
-              <LogIn size={16} strokeWidth={2} />
-              <span>Accéder à mon Espace Membre</span>
+        <div className="panel luxury-panel stack" style={{ gap: 16 }}>
+          <div className="club-tabs-bar" role="tablist" aria-label="Portail Membre">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={authMode === "signin"}
+              className={`club-tab-btn btn-icon ${authMode === "signin" ? "active" : ""}`}
+              onClick={() => {
+                setAuthMode("signin");
+                setLoginError(null);
+              }}
+            >
+              <LogIn size={15} />
+              <span>Connexion</span>
             </button>
             <button
               type="button"
-              className="btn btn-outline btn-icon"
-              style={{ justifyContent: "center" }}
-              onClick={handleDemoSignIn}
+              role="tab"
+              aria-selected={authMode === "signup"}
+              className={`club-tab-btn btn-icon ${authMode === "signup" ? "active" : ""}`}
+              onClick={() => {
+                setAuthMode("signup");
+                setLoginError(null);
+              }}
             >
-              <KeyRound size={16} strokeWidth={1.8} />
-              <span>Accès Rapide · Membre Démo ({DEFAULT_MEMBER_PROFILE.id})</span>
+              <UserPlus size={15} />
+              <span>Créer un compte</span>
             </button>
           </div>
-        </form>
+
+          {authMode === "signin" ? (
+            <form onSubmit={handleMemberSignIn} className="stack" style={{ gap: 16 }}>
+              <div className="row">
+                <span className="gallery-tag">Portail Membre Officiel</span>
+                <ShieldCheck size={20} strokeWidth={1.8} className="luxury-svg-icon" />
+              </div>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 24 }}>Connexion à l&apos;Espace Membre</h2>
+                <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.5 }}>
+                  Connectez-vous pour retrouver votre historique persistant de parties, vos départs,
+                  vos tournois et l&apos;ensemble des services Hôtel &amp; Boutique.
+                </p>
+              </div>
+
+              {loginError && <div className="notice">{loginError}</div>}
+
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="login-id">Identifiant Membre ou E-mail</label>
+                <input
+                  id="login-id"
+                  type="text"
+                  placeholder="PGMC-1979-042"
+                  value={loginIdentifier}
+                  onChange={(e) => setLoginIdentifier(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="login-pin">Code d&apos;accès / Mot de passe</label>
+                <input
+                  id="login-pin"
+                  type="password"
+                  placeholder="••••"
+                  value={loginPin}
+                  onChange={(e) => setLoginPin(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="stack" style={{ gap: 10, marginTop: 4 }}>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-icon"
+                  style={{ justifyContent: "center" }}
+                >
+                  <LogIn size={16} strokeWidth={2} />
+                  <span>Accéder à mon Espace Membre</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-icon"
+                  style={{ justifyContent: "center" }}
+                  onClick={handleDemoSignIn}
+                >
+                  <KeyRound size={16} strokeWidth={1.8} />
+                  <span>Accès Rapide · Membre Démo ({DEFAULT_MEMBER_PROFILE.id})</span>
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleCustomerSignup} className="stack" style={{ gap: 14 }}>
+              <div className="row">
+                <span className="gallery-tag">Nouvelle Adhésion Client</span>
+                <UserPlus size={20} strokeWidth={1.8} className="luxury-svg-icon" />
+              </div>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 22 }}>Créer un compte Membre</h2>
+                <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.5 }}>
+                  Votre demande est placée en attente de confirmation par e-mail (délai de 3
+                  heures) et notifiée au secrétariat du Club.
+                </p>
+              </div>
+
+              {pendingSignup && (
+                <div className="notice stack" style={{ gap: 6 }}>
+                  <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
+                    <MailCheck size={16} />
+                    <strong>
+                      Compte créé ({pendingSignup.id}) · En attente (3 heures)
+                    </strong>
+                  </div>
+                  <span className="small">
+                    Un e-mail de confirmation est requis pour{" "}
+                    <strong>{pendingSignup.email}</strong> avant{" "}
+                    <strong>
+                      {pendingSignup.signupExpiresAt
+                        ? new Date(pendingSignup.signupExpiresAt).toLocaleTimeString("fr-FR", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : ""}
+                    </strong>
+                    . Le back-office a été notifié.
+                  </span>
+                </div>
+              )}
+
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="signup-name">Nom complet</label>
+                <input
+                  id="signup-name"
+                  type="text"
+                  placeholder="Ex : Kouamé Yao"
+                  value={signupName}
+                  onChange={(e) => setSignupName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="signup-email">Adresse E-mail</label>
+                <input
+                  id="signup-email"
+                  type="email"
+                  placeholder="k.yao@exemple.ci"
+                  value={signupEmail}
+                  onChange={(e) => setSignupEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="grid-2">
+                <div className="field" style={{ margin: 0 }}>
+                  <label htmlFor="signup-hcp">Index WHS</label>
+                  <input
+                    id="signup-hcp"
+                    type="number"
+                    step="0.1"
+                    min="-5"
+                    max="54"
+                    value={signupHandicap}
+                    onChange={(e) => setSignupHandicap(parseFloat(e.target.value) || 18)}
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label htmlFor="signup-tee">Repère habituel</label>
+                  <select
+                    id="signup-tee"
+                    value={signupHomeTee}
+                    onChange={(e) =>
+                      setSignupHomeTee(e.target.value as MemberProfile["homeTee"])
+                    }
+                  >
+                    <option value="Blancs">Blancs</option>
+                    <option value="Jaunes">Jaunes</option>
+                    <option value="Bleus">Bleus</option>
+                    <option value="Rouges">Rouges</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="signup-pin">Mot de passe / Code d&apos;accès souhaité</label>
+                <input
+                  id="signup-pin"
+                  type="password"
+                  minLength={4}
+                  placeholder="Minimum 4 caractères"
+                  value={signupPin}
+                  onChange={(e) => setSignupPin(e.target.value)}
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="btn btn-gold btn-icon"
+                style={{ justifyContent: "center" }}
+              >
+                <UserPlus size={16} />
+                <span>Créer mon compte (confirmation 3h)</span>
+              </button>
+            </form>
+          )}
+        </div>
 
         {/* Luxury Preview Card of Members' Space */}
         <div className="member-digital-card" style={{ justifyContent: "space-between" }}>

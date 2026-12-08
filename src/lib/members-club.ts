@@ -693,6 +693,9 @@ export type AdminMemberRecord = {
   status: "Actif" | "Suspendu" | "En attente";
   memberSince: string;
   validThru: string;
+  pin?: string;
+  pinUpdatedAt?: string;
+  signupExpiresAt?: string;
 };
 
 export type ClubMessageRecord = {
@@ -934,6 +937,139 @@ export function resolveAdminAccountRequest(
   };
   saveAdminRegistry(updated);
   return updated;
+}
+
+export function submitCustomerMemberSignup(input: {
+  fullName: string;
+  email: string;
+  handicapIndex: number;
+  homeTee: MemberProfile["homeTee"];
+  pin: string;
+}): AdminMemberRecord {
+  const reg = loadAdminRegistry();
+  const now = Date.now();
+  const expiresAt = new Date(now + ADMIN_PENDING_WINDOW_MS).toISOString();
+  const nextNum = 200 + reg.members.length + 1;
+  const member: AdminMemberRecord = {
+    id: `PGMC-2026-${nextNum}`,
+    fullName: input.fullName.trim(),
+    email: input.email.trim().toLowerCase(),
+    handicapIndex: Number(input.handicapIndex) || 18.0,
+    tier: "Membre Privilège",
+    homeTee: input.homeTee,
+    status: "En attente",
+    memberSince: String(new Date().getFullYear()),
+    validThru: "12/2027",
+    pin: input.pin.trim() || "1979",
+    pinUpdatedAt: new Date(now).toISOString(),
+    signupExpiresAt: expiresAt,
+  };
+  const notification: AdminBackendNotification = {
+    id: `notif-member-${now}`,
+    title: `Nouvelle inscription membre · ${member.fullName} (${member.id})`,
+    detail: `${member.email} attend une confirmation par e-mail sous 3 heures (expire à ${new Date(
+      expiresAt
+    ).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}).`,
+    createdAt: new Date(now).toISOString(),
+    read: false,
+    relatedAccountId: member.id,
+  };
+  saveAdminRegistry({
+    ...reg,
+    members: [member, ...reg.members],
+    adminNotifications: [notification, ...reg.adminNotifications],
+  });
+  return member;
+}
+
+export function syncActiveMemberProfileIfMatching(member: AdminMemberRecord): void {
+  if (typeof window === "undefined") return;
+  const current = loadMemberProfile();
+  if (
+    current.id.toUpperCase() === member.id.toUpperCase() ||
+    current.email.toLowerCase() === member.email.toLowerCase()
+  ) {
+    saveMemberProfile({
+      ...current,
+      id: member.id,
+      fullName: member.fullName,
+      email: member.email,
+      handicapIndex: member.handicapIndex,
+      tier: member.tier,
+      homeTee: member.homeTee,
+      memberSince: member.memberSince,
+      validThru: member.validThru,
+      signedIn: member.status === "Suspendu" ? false : current.signedIn,
+    });
+  }
+}
+
+export function authenticateMemberSignIn(
+  identifier: string,
+  pin: string
+): { ok: true; profile: MemberProfile } | { ok: false; reason: string } {
+  const cleanId = identifier.trim();
+  const cleanPin = pin.trim();
+  const reg = loadAdminRegistry();
+  const matched = reg.members.find(
+    (m) =>
+      m.id.toUpperCase() === cleanId.toUpperCase() ||
+      m.email.toLowerCase() === cleanId.toLowerCase()
+  );
+
+  if (matched) {
+    if (matched.status === "Suspendu") {
+      return {
+        ok: false,
+        reason: "Ce compte membre est suspendu. Veuillez contacter le secrétariat du Club.",
+      };
+    }
+    if (matched.status === "En attente") {
+      const expStr = matched.signupExpiresAt
+        ? ` (délai de 3h jusqu'à ${new Date(matched.signupExpiresAt).toLocaleTimeString("fr-FR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })})`
+        : "";
+      return {
+        ok: false,
+        reason: `Compte en attente de confirmation par e-mail${expStr}.`,
+      };
+    }
+    const expectedPin = matched.pin || "1979";
+    if (cleanPin !== expectedPin) {
+      return {
+        ok: false,
+        reason: "Code d'accès ou mot de passe incorrect pour ce membre.",
+      };
+    }
+    return {
+      ok: true,
+      profile: {
+        id: matched.id,
+        fullName: matched.fullName,
+        email: matched.email,
+        handicapIndex: matched.handicapIndex,
+        tier: matched.tier,
+        homeTee: matched.homeTee,
+        memberSince: matched.memberSince,
+        validThru: matched.validThru,
+        signedIn: true,
+      },
+    };
+  }
+
+  // Fallback for custom guest-member demo IDs not in the default list
+  const current = loadMemberProfile();
+  return {
+    ok: true,
+    profile: {
+      ...current,
+      id: cleanId.includes("@") ? current.id : cleanId.toUpperCase(),
+      email: cleanId.includes("@") ? cleanId : current.email,
+      signedIn: true,
+    },
+  };
 }
 
 export function authenticateAdminCredentials(

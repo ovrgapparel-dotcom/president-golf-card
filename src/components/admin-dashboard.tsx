@@ -12,6 +12,7 @@ import {
   Clock,
   Edit3,
   FileText,
+  KeyRound,
   LogOut,
   Mail,
   Newspaper,
@@ -36,6 +37,7 @@ import {
   loadAllOrdersForAdmin,
   resolveAdminAccountRequest,
   saveAdminRegistry,
+  syncActiveMemberProfileIfMatching,
   updateOrderPickupStatusInStorage,
   type AdminMemberRecord,
   type AdminRegistry,
@@ -94,13 +96,17 @@ export function AdminDashboard() {
   // Listing detail editor state
   const [editingListing, setEditingListing] = useState<EditingListing | null>(null);
 
-  // Member filter + new member form
+  // Member filter + new member form + member profile editor
   const [memberSearch, setMemberSearch] = useState("");
   const [newMemberName, setNewMemberName] = useState("");
   const [newMemberEmail, setNewMemberEmail] = useState("");
   const [newMemberTier, setNewMemberTier] =
     useState<MemberProfile["tier"]>("Membre Privilège");
   const [newMemberHcp, setNewMemberHcp] = useState(14.0);
+  const [newMemberHomeTee, setNewMemberHomeTee] =
+    useState<MemberProfile["homeTee"]>("Jaunes");
+  const [newMemberPin, setNewMemberPin] = useState("1979");
+  const [editingMember, setEditingMember] = useState<AdminMemberRecord | null>(null);
 
   // New club news form
   const [newsTag, setNewsTag] = useState("Vie du Club");
@@ -228,13 +234,15 @@ export function AdminDashboard() {
     const newRecord: AdminMemberRecord = {
       id: `PGMC-2026-${nextNum}`,
       fullName: newMemberName.trim(),
-      email: newMemberEmail.trim(),
+      email: newMemberEmail.trim().toLowerCase(),
       handicapIndex: Number(newMemberHcp) || 18.0,
       tier: newMemberTier,
-      homeTee: "Jaunes",
+      homeTee: newMemberHomeTee,
       status: "Actif",
-      memberSince: "2026",
+      memberSince: String(new Date().getFullYear()),
       validThru: "12/2027",
+      pin: newMemberPin.trim() || "1979",
+      pinUpdatedAt: new Date().toISOString(),
     };
     const updated: AdminRegistry = {
       ...registry,
@@ -244,21 +252,88 @@ export function AdminDashboard() {
     saveAdminRegistry(updated);
     setNewMemberName("");
     setNewMemberEmail("");
-    flashBanner(`Membre ${newRecord.fullName} (${newRecord.id}) ajouté.`);
+    setNewMemberPin("1979");
+    flashBanner(`Compte membre ${newRecord.fullName} (${newRecord.id}) créé.`);
   }
 
   function handleUpdateMember(
     id: string,
-    patch: Partial<Pick<AdminMemberRecord, "status" | "tier" | "handicapIndex">>
+    patch: Partial<AdminMemberRecord>
   ) {
     if (!registry) return;
+    let savedMember: AdminMemberRecord | null = null;
+    const updatedMembers = registry.members.map((m) => {
+      if (m.id !== id) return m;
+      savedMember = { ...m, ...patch };
+      return savedMember;
+    });
+    const updatedNotifications =
+      patch.status === "Actif"
+        ? registry.adminNotifications.map((n) =>
+            n.relatedAccountId === id ? { ...n, read: true } : n
+          )
+        : registry.adminNotifications;
     const updated: AdminRegistry = {
       ...registry,
-      members: registry.members.map((m) => (m.id === id ? { ...m, ...patch } : m)),
+      members: updatedMembers,
+      adminNotifications: updatedNotifications,
     };
     setRegistry(updated);
     saveAdminRegistry(updated);
+    if (savedMember) {
+      syncActiveMemberProfileIfMatching(savedMember);
+    }
     flashBanner(`Fiche membre ${id} mise à jour.`);
+  }
+
+  function handleSaveEditingMember(e: React.FormEvent) {
+    e.preventDefault();
+    if (!registry || !editingMember) return;
+    const normalized: AdminMemberRecord = {
+      ...editingMember,
+      fullName: editingMember.fullName.trim(),
+      email: editingMember.email.trim().toLowerCase(),
+      pin: editingMember.pin?.trim() || "1979",
+      pinUpdatedAt: new Date().toISOString(),
+    };
+    const updated: AdminRegistry = {
+      ...registry,
+      members: registry.members.map((m) => (m.id === normalized.id ? normalized : m)),
+      adminNotifications:
+        normalized.status === "Actif"
+          ? registry.adminNotifications.map((n) =>
+              n.relatedAccountId === normalized.id ? { ...n, read: true } : n
+            )
+          : registry.adminNotifications,
+    };
+    setRegistry(updated);
+    saveAdminRegistry(updated);
+    syncActiveMemberProfileIfMatching(normalized);
+    setEditingMember(null);
+    flashBanner(`Profil et identifiants de ${normalized.fullName} enregistrés.`);
+  }
+
+  function handleResetEditingMemberPin() {
+    if (!editingMember) return;
+    const newCode = `PG${Math.floor(1000 + Math.random() * 8999)}`;
+    setEditingMember({
+      ...editingMember,
+      pin: newCode,
+      pinUpdatedAt: new Date().toISOString(),
+    });
+    flashBanner(`Nouveau code généré : ${newCode}. Cliquez sur Enregistrer pour appliquer.`);
+  }
+
+  function handleDeleteMember(id: string) {
+    if (!registry) return;
+    const updated: AdminRegistry = {
+      ...registry,
+      members: registry.members.filter((m) => m.id !== id),
+    };
+    setRegistry(updated);
+    saveAdminRegistry(updated);
+    if (editingMember?.id === id) setEditingMember(null);
+    flashBanner(`Membre ${id} supprimé du registre.`);
   }
 
   function handleOrderStatusChange(
@@ -566,6 +641,10 @@ export function AdminDashboard() {
   const pendingAdminAccounts = (registry?.adminAccounts ?? []).filter(
     (a) => a.status === "En attente"
   );
+  const pendingMembers = (registry?.members ?? []).filter(
+    (m) => m.status === "En attente"
+  );
+  const totalPendingNotifications = pendingAdminAccounts.length + pendingMembers.length;
   const unreadAdminNotifications = (registry?.adminNotifications ?? []).filter((n) => !n.read);
 
   const filteredMembers = (registry?.members ?? []).filter((m) => {
@@ -614,14 +693,14 @@ export function AdminDashboard() {
       </div>
 
       {/* Admin Backend Notifications for Pending 3h Account Requests */}
-      {(pendingAdminAccounts.length > 0 || unreadAdminNotifications.length > 0) && (
+      {(totalPendingNotifications > 0 || unreadAdminNotifications.length > 0) && (
         <div className="notice stack" style={{ gap: 10 }}>
           <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
             <div className="row" style={{ gap: 8 }}>
               <Bell size={16} />
               <strong>
-                Notification Back-Office : {pendingAdminAccounts.length} demande(s) de compte
-                administrateur en attente (délai de confirmation 3h)
+                Notification Back-Office : {totalPendingNotifications} compte(s) en attente de
+                confirmation (délai 3h)
               </strong>
             </div>
             <button
@@ -1545,7 +1624,7 @@ export function AdminDashboard() {
             </div>
           )}
           <form onSubmit={handleAddMember} className="panel stack" style={{ gap: 14 }}>
-            <h3 style={{ margin: 0 }}>Ajouter un Membre</h3>
+            <h3 style={{ margin: 0 }}>Créer un Compte Membre (Back-Office)</h3>
             <div className="grid-2">
               <div className="field" style={{ margin: 0 }}>
                 <label htmlFor="adm-m-name">Nom complet</label>
@@ -1559,7 +1638,7 @@ export function AdminDashboard() {
                 />
               </div>
               <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="adm-m-email">E-mail</label>
+                <label htmlFor="adm-m-email">E-mail de connexion</label>
                 <input
                   id="adm-m-email"
                   type="email"
@@ -1570,9 +1649,9 @@ export function AdminDashboard() {
                 />
               </div>
             </div>
-            <div className="grid-2">
+            <div className="grid-4" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
               <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="adm-m-tier">Statut / Catégorie</label>
+                <label htmlFor="adm-m-tier">Catégorie</label>
                 <select
                   id="adm-m-tier"
                   value={newMemberTier}
@@ -1581,6 +1660,21 @@ export function AdminDashboard() {
                   <option value="Membre Fondateur · Or">Membre Fondateur · Or</option>
                   <option value="Membre Privilège">Membre Privilège</option>
                   <option value="Membre Résident">Membre Résident</option>
+                </select>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-m-tee">Repère habituel</label>
+                <select
+                  id="adm-m-tee"
+                  value={newMemberHomeTee}
+                  onChange={(e) =>
+                    setNewMemberHomeTee(e.target.value as MemberProfile["homeTee"])
+                  }
+                >
+                  <option value="Blancs">Blancs</option>
+                  <option value="Jaunes">Jaunes</option>
+                  <option value="Bleus">Bleus</option>
+                  <option value="Rouges">Rouges</option>
                 </select>
               </div>
               <div className="field" style={{ margin: 0 }}>
@@ -1593,12 +1687,214 @@ export function AdminDashboard() {
                   onChange={(e) => setNewMemberHcp(parseFloat(e.target.value) || 0)}
                 />
               </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-m-pin">Code d&apos;accès / Mot de passe</label>
+                <input
+                  id="adm-m-pin"
+                  type="text"
+                  value={newMemberPin}
+                  onChange={(e) => setNewMemberPin(e.target.value)}
+                  required
+                />
+              </div>
             </div>
             <button type="submit" className="btn btn-gold btn-icon" style={{ alignSelf: "flex-start" }}>
               <Plus size={15} />
-              <span>Créer la fiche membre</span>
+              <span>Créer le compte membre</span>
             </button>
           </form>
+
+          {/* Member Profile & Password / Sign-In Detail Editor */}
+          {editingMember && (
+            <form
+              onSubmit={handleSaveEditingMember}
+              className="panel stack"
+              style={{ gap: 16, border: "1px solid var(--gold)" }}
+            >
+              <div className="row" style={{ flexWrap: "wrap" }}>
+                <div>
+                  <span className="gallery-tag">Gestion du Profil &amp; Accès</span>
+                  <h3 style={{ margin: "6px 0 0" }}>
+                    {editingMember.fullName} · {editingMember.id}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-outline small btn-icon"
+                  onClick={() => setEditingMember(null)}
+                >
+                  <X size={14} />
+                  <span>Fermer</span>
+                </button>
+              </div>
+
+              <div className="grid-3">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Nom complet</label>
+                  <input
+                    type="text"
+                    value={editingMember.fullName}
+                    onChange={(e) =>
+                      setEditingMember({ ...editingMember, fullName: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>E-mail de connexion</label>
+                  <input
+                    type="email"
+                    value={editingMember.email}
+                    onChange={(e) =>
+                      setEditingMember({ ...editingMember, email: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Statut du compte</label>
+                  <select
+                    value={editingMember.status}
+                    onChange={(e) =>
+                      setEditingMember({
+                        ...editingMember,
+                        status: e.target.value as AdminMemberRecord["status"],
+                      })
+                    }
+                  >
+                    <option value="Actif">Actif</option>
+                    <option value="En attente">En attente</option>
+                    <option value="Suspendu">Suspendu</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid-3">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Catégorie</label>
+                  <select
+                    value={editingMember.tier}
+                    onChange={(e) =>
+                      setEditingMember({
+                        ...editingMember,
+                        tier: e.target.value as MemberProfile["tier"],
+                      })
+                    }
+                  >
+                    <option value="Membre Fondateur · Or">Membre Fondateur · Or</option>
+                    <option value="Membre Privilège">Membre Privilège</option>
+                    <option value="Membre Résident">Membre Résident</option>
+                  </select>
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Index Handicap (WHS)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="-5"
+                    max="54"
+                    value={editingMember.handicapIndex}
+                    onChange={(e) =>
+                      setEditingMember({
+                        ...editingMember,
+                        handicapIndex: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Repère habituel</label>
+                  <select
+                    value={editingMember.homeTee}
+                    onChange={(e) =>
+                      setEditingMember({
+                        ...editingMember,
+                        homeTee: e.target.value as MemberProfile["homeTee"],
+                      })
+                    }
+                  >
+                    <option value="Blancs">Blancs</option>
+                    <option value="Jaunes">Jaunes</option>
+                    <option value="Bleus">Bleus</option>
+                    <option value="Rouges">Rouges</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid-3">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Membre depuis</label>
+                  <input
+                    type="text"
+                    value={editingMember.memberSince}
+                    onChange={(e) =>
+                      setEditingMember({ ...editingMember, memberSince: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Validité carte</label>
+                  <input
+                    type="text"
+                    value={editingMember.validThru}
+                    onChange={(e) =>
+                      setEditingMember({ ...editingMember, validThru: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Code d&apos;accès / Mot de passe</label>
+                  <input
+                    type="text"
+                    value={editingMember.pin || "1979"}
+                    onChange={(e) =>
+                      setEditingMember({ ...editingMember, pin: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+                <button
+                  type="button"
+                  className="btn btn-outline small btn-icon"
+                  onClick={handleResetEditingMemberPin}
+                >
+                  <KeyRound size={14} />
+                  <span>Réinitialiser (générer nouveau code)</span>
+                </button>
+                <a
+                  href={`mailto:${encodeURIComponent(
+                    editingMember.email
+                  )}?subject=${encodeURIComponent(
+                    "Vos identifiants · President Golf Members Club"
+                  )}&body=${encodeURIComponent(
+                    `Bonjour ${editingMember.fullName},\n\nVoici vos identifiants mis à jour :\nIdentifiant Membre : ${editingMember.id}\nE-mail : ${editingMember.email}\nCode d'accès : ${editingMember.pin || "1979"}\n\nÀ bientôt sur le parcours.`
+                  )}`}
+                  className="btn btn-outline small btn-icon"
+                >
+                  <Mail size={14} />
+                  <span>Envoyer identifiants par e-mail</span>
+                </a>
+                <button
+                  type="button"
+                  className="btn btn-outline small btn-icon"
+                  onClick={() => handleDeleteMember(editingMember.id)}
+                >
+                  <Trash2 size={14} />
+                  <span>Supprimer</span>
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-gold btn-icon"
+                  style={{ marginLeft: "auto" }}
+                >
+                  <CheckCircle2 size={15} />
+                  <span>Enregistrer le profil</span>
+                </button>
+              </div>
+            </form>
+          )}
 
           <div className="panel stack" style={{ gap: 14 }}>
             <div className="row" style={{ flexWrap: "wrap" }}>
@@ -1632,12 +1928,33 @@ export function AdminDashboard() {
                     <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
                       <span className="gallery-tag">{m.id}</span>
                       <strong>{m.fullName}</strong>
+                      {m.status === "En attente" && (
+                        <span className="badge-verified">En attente (3h)</span>
+                      )}
                     </div>
                     <span className="muted small">
-                      {m.email} · Index {m.handicapIndex.toFixed(1)} · {m.tier}
+                      {m.email} · Index {m.handicapIndex.toFixed(1)} · {m.tier} · Code :{" "}
+                      {m.pin || "1979"}
                     </span>
                   </div>
                   <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                    {m.status === "En attente" && (
+                      <button
+                        type="button"
+                        className="btn btn-gold small"
+                        onClick={() => handleUpdateMember(m.id, { status: "Actif" })}
+                      >
+                        Confirmer (Activer)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-outline small btn-icon"
+                      onClick={() => setEditingMember({ ...m, pin: m.pin || "1979" })}
+                    >
+                      <Edit3 size={14} />
+                      <span>Gérer / Modifier</span>
+                    </button>
                     <select
                       aria-label={`Statut de ${m.fullName}`}
                       value={m.status}
