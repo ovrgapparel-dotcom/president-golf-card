@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Flag, ShieldCheck } from "lucide-react";
+import { ClipboardList, Compass, Flag } from "lucide-react";
 import { IntroSplash } from "@/components/intro-splash";
 import { PageHeroBanner } from "@/components/page-hero-banner";
 import { InteractiveCourseMap } from "@/components/interactive-course-map";
@@ -12,7 +12,7 @@ export default function HomePage() {
       <IntroSplash />
 
       <main className="main-content">
-        {/* Luxury Hero Banner — Clear Visitor Scorecard vs. Member Portal */}
+        {/* Luxury Hero Banner — Default App User Functions */}
         <PageHeroBanner
           eyebrow="Golf. Hospitalité. Business. Lifestyle. · Fondé en 1979"
           title="President Golf"
@@ -23,11 +23,15 @@ export default function HomePage() {
         >
           <Link className="btn btn-gold btn-icon" href="/round/new">
             <Flag size={16} strokeWidth={2} />
-            <span>Jouer en Visiteur (Scorecard)</span>
+            <span>Nouvelles parties</span>
           </Link>
-          <Link className="btn btn-outline-white btn-icon" href="/club">
-            <ShieldCheck size={16} strokeWidth={2} />
-            <span>Connexion Espace Membre</span>
+          <Link className="btn btn-outline-white btn-icon" href="/round">
+            <ClipboardList size={16} strokeWidth={2} />
+            <span>Parties du jour</span>
+          </Link>
+          <Link className="btn btn-outline-white btn-icon" href="/course">
+            <Compass size={16} strokeWidth={2} />
+            <span>Parcours</span>
           </Link>
         </PageHeroBanner>
 

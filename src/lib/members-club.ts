@@ -388,6 +388,7 @@ export function saveMemberProfile(profile: MemberProfile): void {
   if (profile.signedIn && profile.id) {
     window.localStorage.setItem(KEYS.activeMemberId, profile.id);
   }
+  window.dispatchEvent(new Event("pgmc-auth-change"));
 }
 
 export function loadTeeBookings(): TeeTimeBooking[] {
