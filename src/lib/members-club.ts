@@ -320,7 +320,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Fer de démonstration",
     activation: "Essai gratuit au practice",
     icon: "🏌️",
-    image: "/images/partners/demo-fer.svg",
+    image: "/images/partners/demo-fer.jpg",
   },
   {
     id: "demo-montre",
@@ -328,7 +328,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Montre chronographe",
     activation: "Trophée du trou n° 18",
     icon: "⌚",
-    image: "/images/partners/demo-montre.svg",
+    image: "/images/partners/demo-montre.jpg",
   },
   {
     id: "demo-polo",
@@ -336,7 +336,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Polo de club",
     activation: "Offre exclusive membres",
     icon: "👕",
-    image: "/images/partners/demo-polo.svg",
+    image: "/images/partners/demo-polo.jpg",
   },
   {
     id: "demo-berline",
@@ -344,7 +344,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Berline de prestige",
     activation: "Essai routier & trou sponsorisé",
     icon: "🚘",
-    image: "/images/partners/demo-berline.svg",
+    image: "/images/partners/demo-berline.jpg",
   },
   {
     id: "demo-gastronomie",
@@ -352,7 +352,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Sélection signature",
     activation: "Dégustation au clubhouse",
     icon: "🍷",
-    image: "/images/partners/demo-gastronomie.svg",
+    image: "/images/partners/demo-gastronomie.jpg",
   },
   {
     id: "demo-telecom",
@@ -360,7 +360,7 @@ export const PARTNER_PRODUCT_DEMOS: PartnerDemoItem[] = [
     title: "Smartphone connecté",
     activation: "Zone Wi-Fi & démonstration",
     icon: "📱",
-    image: "/images/partners/demo-telecom.svg",
+    image: "/images/partners/demo-telecom.jpg",
   },
 ];
 
