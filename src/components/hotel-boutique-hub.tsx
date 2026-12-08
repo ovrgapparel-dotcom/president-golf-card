@@ -202,10 +202,11 @@ export function HotelBoutiqueHub() {
         </div>
 
         {bookingMode === "official" ? (
-          <div className="panel stack" style={{ gap: 14 }}>
+          <div className="panel stack" style={{ gap: 16 }}>
             <div className="row" style={{ flexWrap: "wrap" }}>
               <div>
-                <h3 style={{ margin: 0 }}>Portail Officiel · hotelpresident.ci/reservation</h3>
+                <span className="gallery-tag">Portail Officiel · SONAPIE</span>
+                <h3 style={{ margin: "6px 0 0" }}>Hôtel Président · hotelpresident.ci/reservation</h3>
                 <p className="muted small" style={{ margin: "4px 0 0" }}>
                   {HOTEL_RESERVATION_INFO.disclaimer}
                 </p>
@@ -214,17 +215,32 @@ export function HotelBoutiqueHub() {
                 href={HOTEL_RESERVATION_INFO.officialBookingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-gold small"
+                className="btn btn-gold"
               >
                 ↗ Ouvrir hotelpresident.ci/reservation
               </a>
             </div>
-            <div className="hotel-embed-frame">
-              <iframe
-                src={HOTEL_RESERVATION_INFO.officialBookingUrl}
-                title="Réservation officielle Hôtel Président Yamoussoukro"
-                loading="lazy"
-              />
+
+            <div className="notice">
+              Pour des raisons de sécurité du site hôtelier (<code>hotelpresident.ci</code>), le
+              portail officiel de réservation s&apos;ouvre dans une fenêtre dédiée. Vous pouvez
+              également soumettre votre demande directement depuis l&apos;onglet{" "}
+              <strong>Demande de Réservation Membre</strong>.
+            </div>
+
+            <div className="hole-info-details-table">
+              <div className="detail-row">
+                <span className="detail-label">Réservations</span>
+                <span className="detail-val">{HOTEL_RESERVATION_INFO.phones.join(" · ")}</span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-label">E-mail</span>
+                <span className="detail-val">{HOTEL_RESERVATION_INFO.email}</span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-label">Adresse</span>
+                <span className="detail-val">{HOTEL_RESERVATION_INFO.address}</span>
+              </div>
             </div>
           </div>
         ) : (
