@@ -23,12 +23,14 @@ export function SiteHeader() {
           </div>
           <div className="brand-text">
             <span className="brand-title">PRESIDENT GOLF</span>
-            <span className="brand-subtitle">Yamoussoukro · Côte d’Ivoire</span>
+            <span className="brand-subtitle">Members Club · Yamoussoukro</span>
           </div>
         </Link>
 
         {/* Desktop navigation */}
         <nav className="header-nav" aria-label="Navigation principale">
+          <Link href="/club" className="nav-link">Espace Membre</Link>
+          <Link href="/services" className="nav-link">Hôtel &amp; Boutique</Link>
           <Link href="/round/new" className="nav-link">Nouvelle partie</Link>
           <Link href="/course" className="nav-link">Parcours 3D</Link>
           <Link href="/round" className="nav-link">Mes parties</Link>
@@ -58,6 +60,20 @@ export function SiteHeader() {
       {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
         <nav className="mobile-nav-menu" aria-label="Navigation mobile">
+          <Link
+            href="/club"
+            className="mobile-nav-link"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            🪪 Espace Membre
+          </Link>
+          <Link
+            href="/services"
+            className="mobile-nav-link"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            🏨 Hôtel &amp; Boutique
+          </Link>
           <Link
             href="/round/new"
             className="mobile-nav-link"

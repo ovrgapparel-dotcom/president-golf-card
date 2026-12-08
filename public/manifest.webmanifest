@@ -1,7 +1,7 @@
 {
-  "name": "President Golf Yamoussoukro",
-  "short_name": "President Golf",
-  "description": "Carte de score digitale et guide interactif 3D du President Golf de Yamoussoukro",
+  "name": "President Golf Members Club",
+  "short_name": "PG Members Club",
+  "description": "Portail des membres, carte de score digitale, réservations et services Hôtel Président SONAPIE",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f6f3",

@@ -61,7 +61,7 @@ export function IntroSplash() {
         <div className="intro-typography">
           <div className="intro-eyebrow">Excellence · Tradition · Prestige</div>
           <h1 className="intro-title">PRESIDENT GOLF</h1>
-          <div className="intro-subtitle">YAMOUSSOUKRO · CÔTE D’IVOIRE</div>
+          <div className="intro-subtitle">MEMBERS CLUB · YAMOUSSOUKRO</div>
           <div className="intro-tagline">18 Trous de Championnat · PAR 72</div>
         </div>
 

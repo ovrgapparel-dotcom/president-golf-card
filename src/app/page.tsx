@@ -16,20 +16,23 @@ export default function HomePage() {
         <PageHeroBanner
           eyebrow="Club Privé de Prestige · Fondé en 1979"
           title="President Golf"
-          titleHighlight="Yamoussoukro"
-          description="Découvrez le parcours de championnat 18 trous de Yamoussoukro. Carte de score digitale de précision, géolocalisation sur le terrain et modélisation 3D interactive."
+          titleHighlight="Members Club"
+          description="Portail officiel des membres à Yamoussoukro : carte de membre digitale, réservation de départs, tournois, Hôtel Président (SONAPIE), Pro-Shop et carte de score GPS/3D."
           bgImage="/images/hero-tee-hotel.jpg"
-          badge="PAR 72 · 6 015 MÈTRES"
+          badge="MEMBERS CLUB · PAR 72"
         >
-          <Link className="btn btn-gold" href="/round/new">
+          <Link className="btn btn-gold" href="/club">
+            🪪 Espace Membre
+          </Link>
+          <Link className="btn btn-outline-white" href="/services">
+            🏨 Hôtel &amp; Boutique
+          </Link>
+          <Link className="btn btn-outline-white" href="/round/new">
             ⛳ Démarrer une partie
           </Link>
           <a className="btn btn-outline-white" href="#carte-parcours">
-            🗺️ Explorer la carte &amp; GPS
+            🗺️ Carte &amp; GPS
           </a>
-          <Link className="btn btn-outline-white" href="/round">
-            📋 Mes cartes enregistrées
-          </Link>
         </PageHeroBanner>
 
         <div className="container" style={{ marginTop: -32, position: "relative", zIndex: 10 }}>
@@ -137,7 +140,7 @@ export default function HomePage() {
           </section>
 
           {/* Section 3: Luxury Features Grid */}
-          <section style={{ marginTop: 54 }} className="grid-3">
+          <section style={{ marginTop: 54 }} className="grid-2">
             <div className="panel luxury-panel">
               <div className="luxury-icon-wrap">⛳</div>
               <h3 style={{ fontSize: 20, marginTop: 12 }}>Carte de Score Digitale</h3>
@@ -167,15 +170,29 @@ export default function HomePage() {
             </div>
 
             <div className="panel luxury-panel">
-              <div className="luxury-icon-wrap">📜</div>
-              <h3 style={{ fontSize: 20, marginTop: 12 }}>Règles Locales &amp; Certifications</h3>
+              <div className="luxury-icon-wrap">🪪</div>
+              <h3 style={{ fontSize: 20, marginTop: 12 }}>Portail Members Club</h3>
               <p className="muted" style={{ marginTop: 8 }}>
-                Attestation officielle, contre-signature du marqueur et règles locales du R&amp;A respectées.
-                Fonctionnement hors-ligne garanti.
+                Carte digitale, suivi de votre index WHS, réservation de départs, classement du
+                club, tournois et actualités du Club House.
               </p>
               <div style={{ marginTop: 16 }}>
-                <Link className="btn btn-outline small" href="/course#regles">
-                  Consulter les règles locales →
+                <Link className="btn btn-outline small" href="/club">
+                  Accéder à l&apos;Espace Membre →
+                </Link>
+              </div>
+            </div>
+
+            <div className="panel luxury-panel">
+              <div className="luxury-icon-wrap">🏨</div>
+              <h3 style={{ fontSize: 20, marginTop: 12 }}>Hôtel Président &amp; Boutique</h3>
+              <p className="muted" style={{ marginTop: 8 }}>
+                Privilèges hôteliers 5 étoiles sous gestion SONAPIE, conciergerie, restaurant du
+                golf et équipements officiels au Pro-Shop.
+              </p>
+              <div style={{ marginTop: 16 }}>
+                <Link className="btn btn-outline small" href="/services">
+                  Découvrir Hôtel &amp; Boutique →
                 </Link>
               </div>
             </div>
