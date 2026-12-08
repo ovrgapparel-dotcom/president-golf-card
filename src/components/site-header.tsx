@@ -5,9 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   BookOpen,
-  Building2,
-  ClipboardList,
-  Compass,
   Flag,
   Menu,
   ShieldCheck,
@@ -52,53 +49,26 @@ export function SiteHeader() {
           </div>
         </Link>
 
-        {/* Desktop navigation — Entry buttons by default, extended menu once signed in */}
+        {/* Desktop navigation — Clean 2-pathway entry + Guide PDF */}
         <nav className="header-nav" aria-label="Navigation principale">
-          {signedIn ? (
-            <>
-              <Link href="/round/new" className="nav-link nav-link-icon">
-                <Flag size={15} strokeWidth={1.8} className="nav-gold-icon" />
-                <span>Nouvelles parties</span>
-              </Link>
-              <Link href="/round" className="nav-link nav-link-icon">
-                <ClipboardList size={15} strokeWidth={1.8} className="nav-gold-icon" />
-                <span>Parties du jour</span>
-              </Link>
-              <Link href="/course" className="nav-link nav-link-icon">
-                <Compass size={15} strokeWidth={1.8} className="nav-gold-icon" />
-                <span>Parcours</span>
-              </Link>
-              <Link href="/services" className="nav-link nav-link-icon">
-                <Building2 size={15} strokeWidth={1.8} className="nav-gold-icon" />
-                <span>Hôtel &amp; Boutique</span>
-              </Link>
-              <Link href="/club" className="nav-link nav-link-member">
-                <ShieldCheck size={15} strokeWidth={1.9} />
-                <span>Espace Membre</span>
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link href="/round/new" className="btn btn-gold small btn-icon">
-                <Flag size={15} strokeWidth={2} />
-                <span>Jouer en Visiteur (Scorecard)</span>
-              </Link>
-              <Link href="/club" className="nav-link nav-link-member">
-                <ShieldCheck size={15} strokeWidth={1.9} />
-                <span>Connexion Espace Membre</span>
-              </Link>
-              <a
-                href="/guide-utilisateur-president-golf.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="nav-link nav-link-icon"
-                style={{ color: "#c89f53", fontWeight: 600 }}
-              >
-                <BookOpen size={15} strokeWidth={1.8} />
-                <span>Guide PDF</span>
-              </a>
-            </>
-          )}
+          <Link href="/round/new" className="btn btn-gold small btn-icon">
+            <Flag size={15} strokeWidth={2} />
+            <span>Jouer en Visiteur (Scorecard)</span>
+          </Link>
+          <Link href="/club" className="nav-link nav-link-member">
+            <ShieldCheck size={15} strokeWidth={1.9} />
+            <span>{signedIn ? "Mon Espace Membre" : "Connexion Espace Membre"}</span>
+          </Link>
+          <a
+            href="/guide-utilisateur-president-golf.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="nav-link nav-link-icon"
+            style={{ color: "#c89f53", fontWeight: 600 }}
+          >
+            <BookOpen size={15} strokeWidth={1.8} />
+            <span>Guide PDF</span>
+          </a>
         </nav>
 
         {/* Mobile menu toggle */}
@@ -122,43 +92,15 @@ export function SiteHeader() {
             onClick={() => setMobileMenuOpen(false)}
           >
             <Flag size={16} strokeWidth={1.8} className="nav-gold-icon" />
-            <span>{signedIn ? "Nouvelles parties" : "Jouer en Visiteur (Scorecard)"}</span>
+            <span>Jouer en Visiteur (Scorecard)</span>
           </Link>
-          {signedIn && (
-            <>
-              <Link
-                href="/round"
-                className="mobile-nav-link"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <ClipboardList size={16} strokeWidth={1.8} className="nav-gold-icon" />
-                <span>Parties du jour</span>
-              </Link>
-              <Link
-                href="/course"
-                className="mobile-nav-link"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Compass size={16} strokeWidth={1.8} className="nav-gold-icon" />
-                <span>Parcours</span>
-              </Link>
-              <Link
-                href="/services"
-                className="mobile-nav-link"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Building2 size={16} strokeWidth={1.8} className="nav-gold-icon" />
-                <span>Hôtel &amp; Boutique</span>
-              </Link>
-            </>
-          )}
           <Link
             href="/club"
             className="mobile-nav-link mobile-nav-guide"
             onClick={() => setMobileMenuOpen(false)}
           >
             <ShieldCheck size={16} strokeWidth={1.9} />
-            <span>{signedIn ? "Espace Membre" : "Connexion Espace Membre"}</span>
+            <span>{signedIn ? "Mon Espace Membre" : "Connexion Espace Membre"}</span>
           </Link>
           <a
             href="/guide-utilisateur-president-golf.pdf"
