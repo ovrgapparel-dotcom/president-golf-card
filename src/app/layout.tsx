@@ -12,14 +12,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="fr">
-      <head>
+    <html lang="fr" suppressHydrationWarning>
+      <body suppressHydrationWarning>
         <Script
           src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"
           strategy="beforeInteractive"
         />
-      </head>
-      <body>
         <SiteHeader />
         {children}
         <footer className="footer">
