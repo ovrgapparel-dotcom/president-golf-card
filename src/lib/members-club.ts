@@ -46,6 +46,10 @@ export type ClubNewsItem = {
   date: string;
   title: string;
   summary: string;
+  thumbnail: string;
+  videoLabel?: string;
+  videoDuration?: string;
+  videoEmbedUrl?: string;
 };
 
 export type HotelServiceItem = {
@@ -163,6 +167,10 @@ export const CLUB_NEWS: ClubNewsItem[] = [
     date: "Décembre 2026",
     title: "Hôtel Président sous gestion SONAPIE : nouveaux privilèges membres",
     summary: "Les détenteurs de la carte President Golf Members Club bénéficient désormais d'un accès préférentiel aux suites, au spa et à la table gastronomique de l'Hôtel Président.",
+    thumbnail: "/images/hotel-president.jpg",
+    videoLabel: "Visite vidéo · Suites & Privilèges",
+    videoDuration: "02:15",
+    videoEmbedUrl: "https://my.matterport.com/show/?m=Kv5DKrMH2Yy",
   },
   {
     id: "news-greens",
@@ -170,6 +178,10 @@ export const CLUB_NEWS: ClubNewsItem[] = [
     date: "Décembre 2026",
     title: "Conditionnement hivernal des greens & Trou n°12",
     summary: "Vitesse de roule optimisée à 10,5 pieds sur l'ensemble du tracé 18 trous, avec aménagement paysager renforcé autour du Lac aux Crocodiles.",
+    thumbnail: "/images/fairway-lake.jpg",
+    videoLabel: "Survol du Trou Signature n°12",
+    videoDuration: "01:40",
+    videoEmbedUrl: "https://sketchfab.com/models/619e57981a444a7e975290f6c292dd39/embed?autostart=1",
   },
   {
     id: "news-gala",
@@ -177,6 +189,10 @@ export const CLUB_NEWS: ClubNewsItem[] = [
     date: "Janvier 2027",
     title: "Dîner de Gala & Remise des Prix de fin de saison",
     summary: "Réservez votre table au Club House Roger Taillibert pour la soirée annuelle des membres et la remise du classement annuel.",
+    thumbnail: "/images/clubhouse-aerial.jpg",
+    videoLabel: "Ambiance Club House & Piscine",
+    videoDuration: "03:05",
+    videoEmbedUrl: "https://my.matterport.com/show/?m=K1x7NtZcWGu",
   },
 ];
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Award,
   Building2,
@@ -13,9 +14,11 @@ import {
   LogOut,
   Newspaper,
   Pencil,
+  PlayCircle,
   ShieldCheck,
   Trophy,
   UserCheck,
+  X,
 } from "lucide-react";
 import {
   CLUB_LEADERBOARD,
@@ -69,6 +72,7 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
 
   // Tournament registrations
   const [registeredIds, setRegisteredIds] = useState<string[]>([]);
+  const [activeNewsVideoId, setActiveNewsVideoId] = useState<string | null>(null);
 
   function refreshMemberHistory() {
     setBookings(loadTeeBookings());
@@ -794,21 +798,69 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
       {/* TAB 4: UNIFIED HÔTEL & BOUTIQUE ECOSYSTEM */}
       {activeTab === "services" && <HotelBoutiqueHub />}
 
-      {/* TAB 5: CLUBHOUSE NEWS & EVENTS */}
+      {/* TAB 5: CLUBHOUSE NEWS & EVENTS (WITH THUMBNAILS & VIDEO FEATURES) */}
       {activeTab === "news" && (
         <div className="grid-3">
-          {CLUB_NEWS.map((item) => (
-            <article key={item.id} className="panel stack">
-              <div className="row">
-                <span className="gallery-tag">{item.tag}</span>
-                <span className="muted small">{item.date}</span>
-              </div>
-              <h3 style={{ margin: 0, fontSize: 18 }}>{item.title}</h3>
-              <p className="muted" style={{ margin: 0, lineHeight: 1.6, fontSize: 14 }}>
-                {item.summary}
-              </p>
-            </article>
-          ))}
+          {CLUB_NEWS.map((item) => {
+            const isPlayingVideo = activeNewsVideoId === item.id && item.videoEmbedUrl;
+            return (
+              <article key={item.id} className="panel stack">
+                {isPlayingVideo ? (
+                  <div className="stack" style={{ gap: 8 }}>
+                    <div className="news-video-frame">
+                      <iframe
+                        src={item.videoEmbedUrl}
+                        title={item.videoLabel || item.title}
+                        allow="autoplay; fullscreen; xr-spatial-tracking"
+                        allowFullScreen
+                        loading="lazy"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-outline small btn-icon"
+                      onClick={() => setActiveNewsVideoId(null)}
+                    >
+                      <X size={14} strokeWidth={2} />
+                      <span>Fermer la vidéo</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="news-media-wrap">
+                    <Image
+                      src={item.thumbnail}
+                      alt={item.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="gallery-img"
+                    />
+                    {item.videoEmbedUrl && (
+                      <button
+                        type="button"
+                        className="news-video-pill"
+                        onClick={() => setActiveNewsVideoId(item.id)}
+                      >
+                        <PlayCircle size={14} strokeWidth={2} />
+                        <span>
+                          {item.videoLabel || "Voir la vidéo"}
+                          {item.videoDuration ? ` · ${item.videoDuration}` : ""}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <div className="row">
+                  <span className="gallery-tag">{item.tag}</span>
+                  <span className="muted small">{item.date}</span>
+                </div>
+                <h3 style={{ margin: 0, fontSize: 18 }}>{item.title}</h3>
+                <p className="muted" style={{ margin: 0, lineHeight: 1.6, fontSize: 14 }}>
+                  {item.summary}
+                </p>
+              </article>
+            );
+          })}
         </div>
       )}
     </div>
