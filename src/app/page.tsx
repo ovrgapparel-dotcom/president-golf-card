@@ -18,7 +18,7 @@ export default function HomePage() {
           title="President Golf"
           titleHighlight="Scorecard & Club"
           description="Utilisez la carte de score digitale et le guidage GPS/3D librement en tant que visiteur, ou connectez-vous à l'Espace Membre pour accéder à votre historique persistant, vos départs, tournois et services Hôtel & Boutique."
-          bgImage="/images/golf-lake-green.jpg"
+          bgImage="/images/hero-clubhouse-course.jpg"
           badge="PAR 72 · 6 015 MÈTRES"
         >
           <Link className="btn btn-gold btn-icon" href="/round/new">

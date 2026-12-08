@@ -5,13 +5,13 @@ import { MembersClubPortal } from "@/components/members-club-portal";
 
 export default function MembersClubPage() {
   return (
-    <main className="main-content">
+    <main className="main-content members-luxury-theme">
       <PageHeroBanner
         eyebrow="President Golf Members Club · Yamoussoukro"
         title="Espace"
         titleHighlight="Membre"
         description="Portail unifié des membres : profil & historique persistant, réservation de départs, tournois, Hôtel Président, boutique Pro-Shop et actualités du club."
-        bgImage="/images/clubhouse-aerial.jpg"
+        bgImage="/images/fairway-lake.jpg"
         badge="ACCÈS PRIVÉ MEMBRES"
       >
         <Link className="btn btn-gold btn-icon" href="/round/new">

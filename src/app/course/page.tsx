@@ -27,7 +27,7 @@ export default function CoursePage() {
         title="Le Parcours"
         titleHighlight="18 Trous"
         description="Fiche technique officielle, modélisation 3D interactive, distances par départ et règles locales du President Golf de Yamoussoukro."
-        bgImage="/images/golf-lake-green.jpg"
+        bgImage="/images/fairway-lake.jpg"
         badge="PAR 72 · CHAMPIONNAT"
       >
         <Link className="btn btn-gold" href="/round/new">

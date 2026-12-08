@@ -20,7 +20,7 @@ export default function RoundsPage() {
         title="Mes Cartes"
         titleHighlight="Enregistrées"
         description="Retrouvez vos cartes de score en cours ou terminées sur cet appareil. Vos données restent accessibles même sans connexion internet."
-        bgImage="/images/clubhouse-aerial.jpg"
+        bgImage="/images/hero-clubhouse-course.jpg"
         badge={`${rounds.length} PARTIE(S)`}
       >
         <Link className="btn btn-gold" href="/round/new">
