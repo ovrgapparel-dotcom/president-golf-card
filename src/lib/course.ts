@@ -9,7 +9,7 @@ export const COURSE_QUICK_FACTS = {
   yearBuilt: 1979,
   address: "BP 1024 Yamoussoukro",
   phone: "+225 30 64 64 64 / 77 18 42 78",
-  management: "SODERTOUR LACS",
+  management: "SONAPIE",
 } as const;
 
 export const TEE_SETS = [

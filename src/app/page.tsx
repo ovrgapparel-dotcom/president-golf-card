@@ -130,7 +130,7 @@ export default function HomePage() {
                 <div className="gallery-caption">
                   <span className="gallery-tag">Hôtellerie 5 Étoiles</span>
                   <h3>L&apos;Hôtel Président</h3>
-                  <p>Dominant le parcours avec sa tour emblématique et ses prestations haut de gamme sous gestion SODERTOUR.</p>
+                  <p>Dominant le parcours avec sa tour emblématique et ses prestations haut de gamme sous gestion SONAPIE.</p>
                 </div>
               </div>
             </div>
