@@ -1,21 +1,17 @@
 import { AdminDashboard } from "@/components/admin-dashboard";
+import { PageHeroBanner } from "@/components/page-hero-banner";
 
 export default function AdminPage() {
   return (
     <div className="members-luxury-theme">
-      <section className="page-hero" style={{ backgroundImage: "url('/images/clubhouse-aerial.jpg')" }}>
-        <div className="page-hero-overlay" />
-        <div className="container page-hero-content">
-          <div className="page-hero-eyebrow">Back-Office · Administration</div>
-          <h1 className="page-hero-title">Maintenance Plateforme &amp; Membres</h1>
-          <p className="page-hero-sub">
-            Gestion des membres, commandes Pro-Shop, retraits, actualités du club et partenaires
-            officiels.
-          </p>
-        </div>
-      </section>
+      <PageHeroBanner
+        bgImage="/images/clubhouse-aerial.jpg"
+        eyebrow="Back-Office · Administration"
+        title="Maintenance Plateforme & Membres"
+        description="Gestion des membres, commandes Pro-Shop, retraits, actualités du club et partenaires officiels."
+      />
 
-      <main className="container" style={{ marginTop: 24 }}>
+      <main className="container" style={{ marginTop: 24, position: "relative", zIndex: 2 }}>
         <AdminDashboard />
       </main>
     </div>
