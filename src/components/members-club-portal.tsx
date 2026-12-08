@@ -13,6 +13,7 @@ import {
   KeyRound,
   LogIn,
   LogOut,
+  Mail,
   Newspaper,
   Pencil,
   PlayCircle,
@@ -30,15 +31,19 @@ import {
   TEE_TIME_SLOTS,
   UPCOMING_TOURNAMENTS,
   formatFcfa,
+  isVideoMediaUrl,
   loadAdminRegistry,
   loadBoutiqueOrders,
   loadHotelRequests,
   loadMemberProfile,
+  loadMessagesForMember,
   loadTeeBookings,
   loadTournamentRegs,
+  markClubMessageRead,
   saveMemberProfile,
   saveTeeBookings,
   saveTournamentRegs,
+  type ClubMessageRecord,
   type ClubNewsItem,
   type MemberOrderRecord,
   type MemberProfile,
@@ -69,6 +74,7 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
   const [hotelReqCount, setHotelReqCount] = useState(0);
   const [boutiqueOrders, setBoutiqueOrders] = useState<MemberOrderRecord[]>([]);
   const [clubNews, setClubNews] = useState<ClubNewsItem[]>(CLUB_NEWS);
+  const [clubMessages, setClubMessages] = useState<ClubMessageRecord[]>([]);
 
   // Tee-Time booking form
   const [bookingDate, setBookingDate] = useState("2026-12-12");
@@ -83,19 +89,20 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
   const [registeredIds, setRegisteredIds] = useState<string[]>([]);
   const [activeNewsVideoId, setActiveNewsVideoId] = useState<string | null>(null);
 
-  function refreshMemberHistory() {
+  function refreshMemberHistory(activeProfile?: MemberProfile) {
     setBookings(loadTeeBookings());
     setRegisteredIds(loadTournamentRegs());
     setSavedRounds(getRounds());
     setHotelReqCount(loadHotelRequests().length);
     setBoutiqueOrders(loadBoutiqueOrders());
     setClubNews(loadAdminRegistry().news);
+    setClubMessages(loadMessagesForMember(activeProfile ?? profile));
   }
 
   useEffect(() => {
     const loaded = loadMemberProfile();
     setProfile(loaded);
-    refreshMemberHistory();
+    refreshMemberHistory(loaded);
     setHydrated(true);
   }, []);
 
@@ -652,6 +659,74 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
               </div>
             )}
           </div>
+
+          {/* Club Internal Messaging & Newsletters Inbox */}
+          <div className="panel stack">
+            <div className="row" style={{ flexWrap: "wrap" }}>
+              <div className="row" style={{ gap: 8 }}>
+                <Mail size={18} strokeWidth={1.9} className="luxury-svg-icon" />
+                <h3 style={{ margin: 0 }}>
+                  Messagerie &amp; Newsletters du Club ({clubMessages.length})
+                </h3>
+              </div>
+              <span className="badge-verified">
+                {clubMessages.filter((m) => !m.readBy.includes(profile.id)).length} non lu(s)
+              </span>
+            </div>
+
+            {clubMessages.length === 0 ? (
+              <p className="muted" style={{ margin: 0 }}>
+                Aucun message ou newsletter pour votre profil pour le moment.
+              </p>
+            ) : (
+              <div className="stack">
+                {clubMessages.map((msg) => {
+                  const isRead = msg.readBy.includes(profile.id);
+                  return (
+                    <div key={msg.id} className="order-history-card">
+                      <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                        <div className="row" style={{ gap: 8 }}>
+                          <span className="gallery-tag">{msg.channel}</span>
+                          {!isRead && <span className="badge-verified">Nouveau</span>}
+                        </div>
+                        <span className="muted small">
+                          {new Date(msg.sentAt).toLocaleDateString("fr-FR")}
+                        </span>
+                      </div>
+                      <strong style={{ color: "#e7cf98" }}>{msg.subject}</strong>
+                      <p className="muted small" style={{ margin: 0, lineHeight: 1.55 }}>
+                        {msg.body}
+                      </p>
+                      {msg.mediaUrl && isVideoMediaUrl(msg.mediaUrl) && (
+                        <video
+                          src={msg.mediaUrl}
+                          controls
+                          muted
+                          playsInline
+                          style={{ width: "100%", maxHeight: 240, borderRadius: 10 }}
+                        />
+                      )}
+                      {!isRead && (
+                        <div className="order-history-footer">
+                          <span className="muted small">Message officiel Club House</span>
+                          <button
+                            type="button"
+                            className="btn btn-outline small"
+                            onClick={() => {
+                              markClubMessageRead(msg.id, profile.id);
+                              setClubMessages(loadMessagesForMember(profile));
+                            }}
+                          >
+                            Marquer comme lu
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -835,6 +910,74 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
               </div>
             )}
           </div>
+
+          {/* Club Internal Messaging & Newsletters Inbox */}
+          <div className="panel stack">
+            <div className="row" style={{ flexWrap: "wrap" }}>
+              <div className="row" style={{ gap: 8 }}>
+                <Mail size={18} strokeWidth={1.9} className="luxury-svg-icon" />
+                <h3 style={{ margin: 0 }}>
+                  Messagerie &amp; Newsletters du Club ({clubMessages.length})
+                </h3>
+              </div>
+              <span className="badge-verified">
+                {clubMessages.filter((m) => !m.readBy.includes(profile.id)).length} non lu(s)
+              </span>
+            </div>
+
+            {clubMessages.length === 0 ? (
+              <p className="muted" style={{ margin: 0 }}>
+                Aucun message ou newsletter pour votre profil pour le moment.
+              </p>
+            ) : (
+              <div className="stack">
+                {clubMessages.map((msg) => {
+                  const isRead = msg.readBy.includes(profile.id);
+                  return (
+                    <div key={msg.id} className="order-history-card">
+                      <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                        <div className="row" style={{ gap: 8 }}>
+                          <span className="gallery-tag">{msg.channel}</span>
+                          {!isRead && <span className="badge-verified">Nouveau</span>}
+                        </div>
+                        <span className="muted small">
+                          {new Date(msg.sentAt).toLocaleDateString("fr-FR")}
+                        </span>
+                      </div>
+                      <strong style={{ color: "#e7cf98" }}>{msg.subject}</strong>
+                      <p className="muted small" style={{ margin: 0, lineHeight: 1.55 }}>
+                        {msg.body}
+                      </p>
+                      {msg.mediaUrl && isVideoMediaUrl(msg.mediaUrl) && (
+                        <video
+                          src={msg.mediaUrl}
+                          controls
+                          muted
+                          playsInline
+                          style={{ width: "100%", maxHeight: 240, borderRadius: 10 }}
+                        />
+                      )}
+                      {!isRead && (
+                        <div className="order-history-footer">
+                          <span className="muted small">Message officiel Club House</span>
+                          <button
+                            type="button"
+                            className="btn btn-outline small"
+                            onClick={() => {
+                              markClubMessageRead(msg.id, profile.id);
+                              setClubMessages(loadMessagesForMember(profile));
+                            }}
+                          >
+                            Marquer comme lu
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -948,13 +1091,23 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
                 {isPlayingVideo ? (
                   <div className="stack" style={{ gap: 8 }}>
                     <div className="news-video-frame">
-                      <iframe
-                        src={item.videoEmbedUrl}
-                        title={item.videoLabel || item.title}
-                        allow="autoplay; fullscreen; xr-spatial-tracking"
-                        allowFullScreen
-                        loading="lazy"
-                      />
+                      {isVideoMediaUrl(item.videoEmbedUrl) ? (
+                        <video
+                          src={item.videoEmbedUrl}
+                          controls
+                          autoPlay
+                          playsInline
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                      ) : (
+                        <iframe
+                          src={item.videoEmbedUrl}
+                          title={item.videoLabel || item.title}
+                          allow="autoplay; fullscreen; xr-spatial-tracking"
+                          allowFullScreen
+                          loading="lazy"
+                        />
+                      )}
                     </div>
                     <button
                       type="button"

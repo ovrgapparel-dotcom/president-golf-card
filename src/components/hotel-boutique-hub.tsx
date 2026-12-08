@@ -26,6 +26,7 @@ import {
   formatFcfa,
   generateInvoiceNumber,
   getAllCatalogProducts,
+  isVideoMediaUrl,
   loadAdminRegistry,
   loadBoutiqueCart,
   loadBoutiqueOrders,
@@ -36,6 +37,7 @@ import {
   saveHotelRequests,
   type BoutiqueProduct,
   type HotelBookingRequest,
+  type HotelServiceItem,
   type MemberOrderRecord,
   type OrderBillingInfo,
   type OrderPickupInfo,
@@ -68,6 +70,7 @@ export function HotelBoutiqueHub() {
   const [partnerBrands, setPartnerBrands] = useState<PartnerBrand[]>(PARTNER_BRANDS);
   const [boutiqueProducts, setBoutiqueProducts] = useState<BoutiqueProduct[]>(BOUTIQUE_PRODUCTS);
   const [partnerProducts, setPartnerProducts] = useState<PartnerDemoItem[]>(PARTNER_PRODUCT_DEMOS);
+  const [hotelServices, setHotelServices] = useState<HotelServiceItem[]>(HOTEL_SERVICES);
 
   // Billing & Pickup Checkout state
   const [billingName, setBillingName] = useState("");
@@ -91,6 +94,7 @@ export function HotelBoutiqueHub() {
     setPartnerBrands(registry.partners.filter((p) => p.active));
     setBoutiqueProducts(registry.boutiqueProducts.filter((p) => p.active !== false));
     setPartnerProducts(registry.partnerProducts.filter((p) => p.active !== false));
+    setHotelServices(registry.hotelServices.filter((s) => s.active !== false));
   }, []);
 
   const activeRoomTour =
@@ -263,16 +267,28 @@ export function HotelBoutiqueHub() {
         </div>
 
         <div className="grid-2">
-          {HOTEL_SERVICES.map((svc) => (
+          {hotelServices.map((svc) => (
             <div key={svc.id} className="panel stack">
               <div className="listing-img-wrap">
-                <Image
-                  src={svc.image}
-                  alt={svc.title}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="gallery-img"
-                />
+                {isVideoMediaUrl(svc.videoUrl) ? (
+                  <video
+                    src={svc.videoUrl}
+                    poster={svc.image}
+                    controls
+                    muted
+                    playsInline
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                ) : (
+                  <Image
+                    src={svc.image}
+                    alt={svc.title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="gallery-img"
+                    unoptimized={svc.image.startsWith("/uploads/") || svc.image.endsWith(".svg")}
+                  />
+                )}
               </div>
               <div className="row">
                 <span className="gallery-tag">{svc.category}</span>
@@ -520,14 +536,27 @@ export function HotelBoutiqueHub() {
             return (
               <div key={product.id} className="panel stack">
                 <div className="listing-img-wrap">
-                  <Image
-                    src={product.image}
-                    alt={product.name}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                    className="gallery-img"
-                    unoptimized={product.image.endsWith(".svg")}
-                  />
+                  {isVideoMediaUrl(product.videoUrl) ? (
+                    <video
+                      src={product.videoUrl}
+                      poster={product.image}
+                      controls
+                      muted
+                      playsInline
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    <Image
+                      src={product.image}
+                      alt={product.name}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="gallery-img"
+                      unoptimized={
+                        product.image.startsWith("/uploads/") || product.image.endsWith(".svg")
+                      }
+                    />
+                  )}
                 </div>
                 <div className="row">
                   <span className="gallery-tag">{product.category}</span>
@@ -595,14 +624,27 @@ export function HotelBoutiqueHub() {
             return (
               <div key={item.id} className="panel stack">
                 <div className="listing-img-wrap">
-                  <Image
-                    src={item.image}
-                    alt={item.title}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                    className="gallery-img"
-                    unoptimized={item.image.endsWith(".svg")}
-                  />
+                  {isVideoMediaUrl(item.videoUrl) ? (
+                    <video
+                      src={item.videoUrl}
+                      poster={item.image}
+                      controls
+                      muted
+                      playsInline
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="gallery-img"
+                      unoptimized={
+                        item.image.startsWith("/uploads/") || item.image.endsWith(".svg")
+                      }
+                    />
+                  )}
                 </div>
                 <div className="row">
                   <span className="gallery-tag">{item.category}</span>

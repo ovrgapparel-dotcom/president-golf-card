@@ -60,6 +60,8 @@ export type HotelServiceItem = {
   privilege: string;
   priceLabel: string;
   image: string;
+  videoUrl?: string;
+  active?: boolean;
 };
 
 export type BoutiqueProduct = {
@@ -70,6 +72,7 @@ export type BoutiqueProduct = {
   priceFcfa: number;
   badge?: string;
   image: string;
+  videoUrl?: string;
   active?: boolean;
 };
 
@@ -87,6 +90,7 @@ export type PartnerDemoItem = {
   activation: string;
   icon: string;
   image: string;
+  videoUrl?: string;
   priceFcfa: number;
   badge?: string;
   active?: boolean;
@@ -691,13 +695,44 @@ export type AdminMemberRecord = {
   validThru: string;
 };
 
+export type ClubMessageRecord = {
+  id: string;
+  subject: string;
+  body: string;
+  audience: "Tous les membres" | "Membre Fondateur · Or" | "Membre Privilège" | "Membre Résident" | string;
+  channel: "Messagerie Interne + Newsletter E-mail" | "Messagerie Interne" | "Newsletter E-mail";
+  mediaUrl?: string;
+  sentAt: string;
+  readBy: string[];
+};
+
 export type AdminRegistry = {
   members: AdminMemberRecord[];
   news: ClubNewsItem[];
   partners: PartnerBrand[];
   boutiqueProducts: BoutiqueProduct[];
   partnerProducts: PartnerDemoItem[];
+  hotelServices: HotelServiceItem[];
+  messages: ClubMessageRecord[];
 };
+
+export function isVideoMediaUrl(url?: string): boolean {
+  if (!url) return false;
+  const clean = url.split("?")[0].toLowerCase();
+  return clean.endsWith(".mp4") || clean.endsWith(".webm") || clean.endsWith(".mov");
+}
+
+const DEFAULT_CLUB_MESSAGES: ClubMessageRecord[] = [
+  {
+    id: "msg-welcome-2026",
+    subject: "Saison 2026-2027 · Nouveaux Privilèges Hôtel Président & Pro-Shop",
+    body: "Chers membres, retrouvez désormais l'ensemble de nos services Hôtel Président (SONAPIE), la boutique Pro-Shop avec facturation PDF et le suivi de vos commandes directement dans votre Espace Membre.",
+    audience: "Tous les membres",
+    channel: "Messagerie Interne + Newsletter E-mail",
+    sentAt: "2026-12-08T09:00:00.000Z",
+    readBy: [],
+  },
+];
 
 const DEFAULT_ADMIN_MEMBERS: AdminMemberRecord[] = [
   {
@@ -766,6 +801,8 @@ export function loadAdminRegistry(): AdminRegistry {
     partners: PARTNER_BRANDS,
     boutiqueProducts: BOUTIQUE_PRODUCTS,
     partnerProducts: PARTNER_PRODUCT_DEMOS,
+    hotelServices: HOTEL_SERVICES,
+    messages: DEFAULT_CLUB_MESSAGES,
   };
   if (typeof window === "undefined") return fallback;
   try {
@@ -797,10 +834,33 @@ export function loadAdminRegistry(): AdminRegistry {
       partnerProducts: parsed.partnerProducts?.length
         ? parsed.partnerProducts
         : PARTNER_PRODUCT_DEMOS,
+      hotelServices: parsed.hotelServices?.length ? parsed.hotelServices : HOTEL_SERVICES,
+      messages: parsed.messages?.length ? parsed.messages : DEFAULT_CLUB_MESSAGES,
     };
   } catch {
     return fallback;
   }
+}
+
+export function loadMessagesForMember(member: MemberProfile): ClubMessageRecord[] {
+  const reg = loadAdminRegistry();
+  return reg.messages.filter(
+    (m) =>
+      m.audience === "Tous les membres" ||
+      m.audience === member.tier ||
+      m.audience === member.id
+  );
+}
+
+export function markClubMessageRead(messageId: string, memberId: string): ClubMessageRecord[] {
+  const reg = loadAdminRegistry();
+  const updatedMessages = reg.messages.map((m) =>
+    m.id === messageId && !m.readBy.includes(memberId)
+      ? { ...m, readBy: [...m.readBy, memberId] }
+      : m
+  );
+  saveAdminRegistry({ ...reg, messages: updatedMessages });
+  return updatedMessages;
 }
 
 export function saveAdminRegistry(registry: AdminRegistry): void {

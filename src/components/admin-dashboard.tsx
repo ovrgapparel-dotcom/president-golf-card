@@ -7,23 +7,29 @@ import {
   Building2,
   CalendarClock,
   CheckCircle2,
+  Edit3,
   FileText,
   KeyRound,
   LogOut,
+  Mail,
   Newspaper,
   Plus,
   RefreshCw,
   Search,
+  Send,
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
   Tag,
   Trash2,
+  Upload,
   Users,
+  X,
 } from "lucide-react";
 import {
   DEFAULT_MEMBER_PROFILE,
   formatFcfa,
+  isVideoMediaUrl,
   loadAdminRegistry,
   loadAllBookingsForAdmin,
   loadAllHotelRequestsForAdmin,
@@ -34,16 +40,26 @@ import {
   type AdminRegistry,
   type AdminScopedOrder,
   type BoutiqueProduct,
+  type ClubMessageRecord,
   type ClubNewsItem,
   type HotelBookingRequest,
+  type HotelServiceItem,
   type MemberProfile,
   type OrderPickupInfo,
+  type PartnerBrand,
   type PartnerDemoItem,
   type TeeTimeBooking,
 } from "@/lib/members-club";
 import { openBrandedInvoicePdf } from "@/lib/invoice-pdf";
 
-type AdminTab = "members" | "orders" | "catalog" | "bookings" | "content";
+type AdminTab = "members" | "orders" | "catalog" | "bookings" | "content" | "messages";
+
+type EditingListing =
+  | { kind: "boutique"; data: BoutiqueProduct }
+  | { kind: "partnerProduct"; data: PartnerDemoItem }
+  | { kind: "hotelService"; data: HotelServiceItem }
+  | { kind: "news"; data: ClubNewsItem }
+  | { kind: "partnerBrand"; data: PartnerBrand };
 
 type PlatformHealth = {
   ok: boolean;
@@ -72,6 +88,10 @@ export function AdminDashboard() {
   >([]);
   const [health, setHealth] = useState<PlatformHealth | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+
+  // Listing detail editor state
+  const [editingListing, setEditingListing] = useState<EditingListing | null>(null);
 
   // Member filter + new member form
   const [memberSearch, setMemberSearch] = useState("");
@@ -97,6 +117,16 @@ export function AdminDashboard() {
   const [prodPrice, setProdPrice] = useState(25000);
   const [prodBadge, setProdBadge] = useState("");
   const [prodImage, setProdImage] = useState("/images/products/polo-blason-or.jpg");
+  const [prodVideoUrl, setProdVideoUrl] = useState("");
+
+  // Newsletter / Internal Messaging compose form
+  const [msgSubject, setMsgSubject] = useState("");
+  const [msgAudience, setMsgAudience] = useState<string>("Tous les membres");
+  const [msgChannel, setMsgChannel] = useState<ClubMessageRecord["channel"]>(
+    "Messagerie Interne + Newsletter E-mail"
+  );
+  const [msgBody, setMsgBody] = useState("");
+  const [msgMediaUrl, setMsgMediaUrl] = useState("");
 
   function refreshAllData() {
     setRegistry(loadAdminRegistry());
@@ -124,7 +154,42 @@ export function AdminDashboard() {
 
   function flashBanner(msg: string) {
     setStatusBanner(msg);
-    setTimeout(() => setStatusBanner(null), 4000);
+    setTimeout(() => setStatusBanner(null), 4500);
+  }
+
+  async function uploadMediaFile(
+    file: File
+  ): Promise<{ url: string; kind: "image" | "video" } | null> {
+    setUploadingMedia(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        url?: string;
+        kind?: "image" | "video";
+        error?: string;
+      };
+      if (!res.ok || !json.url) {
+        flashBanner(json.error || "Erreur lors du téléversement du fichier.");
+        return null;
+      }
+      flashBanner(
+        json.kind === "video"
+          ? "Vidéo courte téléversée avec succès."
+          : "Image téléversée avec succès."
+      );
+      return { url: json.url, kind: json.kind ?? "image" };
+    } catch {
+      flashBanner("Impossible de téléverser le fichier.");
+      return null;
+    } finally {
+      setUploadingMedia(false);
+    }
   }
 
   function handleAdminLogin(e: React.FormEvent) {
@@ -217,7 +282,7 @@ export function AdminDashboard() {
       title: newsTitle.trim(),
       summary: newsSummary.trim(),
       thumbnail: newsThumbnail,
-      videoLabel: newsVideoUrl.trim() ? "Voir le reportage vidéo" : undefined,
+      videoLabel: newsVideoUrl.trim() ? "Voir la vidéo" : undefined,
       videoEmbedUrl: newsVideoUrl.trim() || undefined,
     };
     const updated: AdminRegistry = {
@@ -240,6 +305,9 @@ export function AdminDashboard() {
     };
     setRegistry(updated);
     saveAdminRegistry(updated);
+    if (editingListing?.kind === "news" && editingListing.data.id === id) {
+      setEditingListing(null);
+    }
     flashBanner("Actualité supprimée.");
   }
 
@@ -273,6 +341,7 @@ export function AdminDashboard() {
         priceFcfa: Math.max(0, Number(prodPrice) || 0),
         badge: prodBadge.trim() || undefined,
         image: prodImage,
+        videoUrl: prodVideoUrl.trim() || undefined,
         active: true,
       };
       const updated: AdminRegistry = {
@@ -290,6 +359,7 @@ export function AdminDashboard() {
         activation: prodDesc.trim() || "Offre exclusive membres au Club House.",
         icon: "★",
         image: prodImage,
+        videoUrl: prodVideoUrl.trim() || undefined,
         priceFcfa: Math.max(0, Number(prodPrice) || 0),
         badge: prodBadge.trim() || undefined,
         active: true,
@@ -305,11 +375,12 @@ export function AdminDashboard() {
     setProdName("");
     setProdDesc("");
     setProdBadge("");
+    setProdVideoUrl("");
   }
 
   function handleUpdateBoutiqueProduct(
     id: string,
-    patch: Partial<Pick<BoutiqueProduct, "priceFcfa" | "badge" | "active">>
+    patch: Partial<BoutiqueProduct>
   ) {
     if (!registry) return;
     const updated: AdminRegistry = {
@@ -331,12 +402,15 @@ export function AdminDashboard() {
     };
     setRegistry(updated);
     saveAdminRegistry(updated);
+    if (editingListing?.kind === "boutique" && editingListing.data.id === id) {
+      setEditingListing(null);
+    }
     flashBanner("Produit Pro-Shop supprimé.");
   }
 
   function handleUpdatePartnerProduct(
     id: string,
-    patch: Partial<Pick<PartnerDemoItem, "priceFcfa" | "badge" | "active">>
+    patch: Partial<PartnerDemoItem>
   ) {
     if (!registry) return;
     const updated: AdminRegistry = {
@@ -358,7 +432,117 @@ export function AdminDashboard() {
     };
     setRegistry(updated);
     saveAdminRegistry(updated);
+    if (editingListing?.kind === "partnerProduct" && editingListing.data.id === id) {
+      setEditingListing(null);
+    }
     flashBanner("Produit partenaire supprimé.");
+  }
+
+  function handleSaveEditingListing(e: React.FormEvent) {
+    e.preventDefault();
+    if (!registry || !editingListing) return;
+
+    if (editingListing.kind === "boutique") {
+      const updated: AdminRegistry = {
+        ...registry,
+        boutiqueProducts: registry.boutiqueProducts.map((p) =>
+          p.id === editingListing.data.id ? editingListing.data : p
+        ),
+      };
+      setRegistry(updated);
+      saveAdminRegistry(updated);
+    } else if (editingListing.kind === "partnerProduct") {
+      const updated: AdminRegistry = {
+        ...registry,
+        partnerProducts: registry.partnerProducts.map((p) =>
+          p.id === editingListing.data.id ? editingListing.data : p
+        ),
+      };
+      setRegistry(updated);
+      saveAdminRegistry(updated);
+    } else if (editingListing.kind === "hotelService") {
+      const updated: AdminRegistry = {
+        ...registry,
+        hotelServices: registry.hotelServices.map((s) =>
+          s.id === editingListing.data.id ? editingListing.data : s
+        ),
+      };
+      setRegistry(updated);
+      saveAdminRegistry(updated);
+    } else if (editingListing.kind === "news") {
+      const updated: AdminRegistry = {
+        ...registry,
+        news: registry.news.map((n) =>
+          n.id === editingListing.data.id ? editingListing.data : n
+        ),
+      };
+      setRegistry(updated);
+      saveAdminRegistry(updated);
+    } else if (editingListing.kind === "partnerBrand") {
+      const updated: AdminRegistry = {
+        ...registry,
+        partners: registry.partners.map((b) =>
+          b.id === editingListing.data.id ? editingListing.data : b
+        ),
+      };
+      setRegistry(updated);
+      saveAdminRegistry(updated);
+    }
+
+    setEditingListing(null);
+    flashBanner("Fiche détaillée enregistrée et publiée.");
+  }
+
+  function handleSendClubMessage(e: React.FormEvent) {
+    e.preventDefault();
+    if (!registry || !msgSubject.trim() || !msgBody.trim()) return;
+    const record: ClubMessageRecord = {
+      id: `msg-${Date.now()}`,
+      subject: msgSubject.trim(),
+      body: msgBody.trim(),
+      audience: msgAudience,
+      channel: msgChannel,
+      mediaUrl: msgMediaUrl.trim() || undefined,
+      sentAt: new Date().toISOString(),
+      readBy: [],
+    };
+    const updated: AdminRegistry = {
+      ...registry,
+      messages: [record, ...registry.messages],
+    };
+    setRegistry(updated);
+    saveAdminRegistry(updated);
+    setMsgSubject("");
+    setMsgBody("");
+    setMsgMediaUrl("");
+    flashBanner(`Message envoyé à : ${record.audience} (${record.channel}).`);
+  }
+
+  function handleDeleteMessage(id: string) {
+    if (!registry) return;
+    const updated: AdminRegistry = {
+      ...registry,
+      messages: registry.messages.filter((m) => m.id !== id),
+    };
+    setRegistry(updated);
+    saveAdminRegistry(updated);
+    flashBanner("Message supprimé.");
+  }
+
+  function buildNewsletterMailtoHref(): string {
+    const recipients = (registry?.members ?? [])
+      .filter((m) => {
+        if (m.status !== "Actif") return false;
+        if (msgAudience === "Tous les membres") return true;
+        return m.tier === msgAudience || m.id === msgAudience;
+      })
+      .map((m) => m.email)
+      .join(",");
+    const subject = encodeURIComponent(
+      msgSubject.trim() || "Newsletter President Golf Members Club"
+    );
+    const body = encodeURIComponent(msgBody.trim());
+    return `mailto:?bcc=${encodeURIComponent(recipients)}&subject=${subject}&body=${body}`;
   }
 
   if (!unlocked) {
@@ -372,8 +556,8 @@ export function AdminDashboard() {
           <div>
             <h2 style={{ margin: 0, fontSize: 24 }}>Console d&apos;Administration</h2>
             <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.5 }}>
-              Maintenance des membres, suivi des commandes &amp; retraits Pro-Shop, gestion des
-              actualités et supervision des partenaires officiels.
+              Maintenance des membres, suivi des commandes, gestion des fiches produits/services et
+              messagerie membres.
             </p>
           </div>
           {authError && <div className="notice">{authError}</div>}
@@ -388,7 +572,11 @@ export function AdminDashboard() {
             />
           </div>
           <div className="stack" style={{ gap: 10 }}>
-            <button type="submit" className="btn btn-gold btn-icon" style={{ justifyContent: "center" }}>
+            <button
+              type="submit"
+              className="btn btn-gold btn-icon"
+              style={{ justifyContent: "center" }}
+            >
               <ShieldCheck size={16} />
               <span>Déverrouiller l&apos;Administration</span>
             </button>
@@ -495,9 +683,9 @@ export function AdminDashboard() {
           <strong>{formatFcfa(totalRevenue)}</strong>
         </div>
         <div className="stat">
-          <span className="muted small">Départs / Hôtel</span>
+          <span className="muted small">Messages / Départs</span>
           <strong>
-            {bookings.length} / {hotelRequests.length}
+            {registry?.messages.length ?? 0} / {bookings.length}
           </strong>
         </div>
       </div>
@@ -514,7 +702,10 @@ export function AdminDashboard() {
         <button
           type="button"
           className={`club-tab-btn btn-icon ${activeTab === "members" ? "active" : ""}`}
-          onClick={() => setActiveTab("members")}
+          onClick={() => {
+            setEditingListing(null);
+            setActiveTab("members");
+          }}
         >
           <Users size={15} />
           <span>Membres ({registry?.members.length ?? 0})</span>
@@ -522,26 +713,49 @@ export function AdminDashboard() {
         <button
           type="button"
           className={`club-tab-btn btn-icon ${activeTab === "orders" ? "active" : ""}`}
-          onClick={() => setActiveTab("orders")}
+          onClick={() => {
+            setEditingListing(null);
+            setActiveTab("orders");
+          }}
         >
           <ShoppingBag size={15} />
-          <span>Commandes &amp; Retraits ({orders.length})</span>
+          <span>Commandes ({orders.length})</span>
         </button>
         <button
           type="button"
           className={`club-tab-btn btn-icon ${activeTab === "catalog" ? "active" : ""}`}
-          onClick={() => setActiveTab("catalog")}
+          onClick={() => {
+            setEditingListing(null);
+            setActiveTab("catalog");
+          }}
         >
           <Tag size={15} />
           <span>
-            Boutique &amp; Produits (
-            {(registry?.boutiqueProducts.length ?? 0) + (registry?.partnerProducts.length ?? 0)})
+            Boutique &amp; Services (
+            {(registry?.boutiqueProducts.length ?? 0) +
+              (registry?.partnerProducts.length ?? 0) +
+              (registry?.hotelServices.length ?? 0)}
+            )
           </span>
         </button>
         <button
           type="button"
+          className={`club-tab-btn btn-icon ${activeTab === "messages" ? "active" : ""}`}
+          onClick={() => {
+            setEditingListing(null);
+            setActiveTab("messages");
+          }}
+        >
+          <Mail size={15} />
+          <span>Messagerie &amp; Newsletter ({registry?.messages.length ?? 0})</span>
+        </button>
+        <button
+          type="button"
           className={`club-tab-btn btn-icon ${activeTab === "bookings" ? "active" : ""}`}
-          onClick={() => setActiveTab("bookings")}
+          onClick={() => {
+            setEditingListing(null);
+            setActiveTab("bookings");
+          }}
         >
           <CalendarClock size={15} />
           <span>Départs &amp; Hôtel</span>
@@ -549,12 +763,733 @@ export function AdminDashboard() {
         <button
           type="button"
           className={`club-tab-btn btn-icon ${activeTab === "content" ? "active" : ""}`}
-          onClick={() => setActiveTab("content")}
+          onClick={() => {
+            setEditingListing(null);
+            setActiveTab("content");
+          }}
         >
           <Newspaper size={15} />
           <span>Contenu &amp; Partenaires</span>
         </button>
       </div>
+
+      {/* UNIVERSAL LISTING DETAIL & MEDIA EDITOR */}
+      {editingListing && (
+        <form
+          onSubmit={handleSaveEditingListing}
+          className="panel stack"
+          style={{ gap: 16, border: "1px solid var(--gold)" }}
+        >
+          <div className="row" style={{ flexWrap: "wrap" }}>
+            <div>
+              <span className="gallery-tag">Édition de la Fiche Détaillée</span>
+              <h3 style={{ margin: "6px 0 0" }}>
+                {editingListing.kind === "boutique" && editingListing.data.name}
+                {editingListing.kind === "partnerProduct" && editingListing.data.title}
+                {editingListing.kind === "hotelService" && editingListing.data.title}
+                {editingListing.kind === "news" && editingListing.data.title}
+                {editingListing.kind === "partnerBrand" && editingListing.data.name}
+              </h3>
+            </div>
+            <button
+              type="button"
+              className="btn btn-outline small btn-icon"
+              onClick={() => setEditingListing(null)}
+            >
+              <X size={14} />
+              <span>Fermer</span>
+            </button>
+          </div>
+
+          {editingListing.kind === "boutique" && (
+            <>
+              <div className="grid-3">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Nom du produit</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.name}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "boutique",
+                        data: { ...editingListing.data, name: e.target.value },
+                      })
+                    }
+                    required
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Catégorie</label>
+                  <select
+                    value={editingListing.data.category}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "boutique",
+                        data: {
+                          ...editingListing.data,
+                          category: e.target.value as BoutiqueProduct["category"],
+                        },
+                      })
+                    }
+                  >
+                    <option value="Textile">Textile</option>
+                    <option value="Équipement">Équipement</option>
+                    <option value="Accessoires">Accessoires</option>
+                  </select>
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Prix (FCFA)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={500}
+                    value={editingListing.data.priceFcfa}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "boutique",
+                        data: {
+                          ...editingListing.data,
+                          priceFcfa: Number(e.target.value) || 0,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="grid-2">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Description</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.description}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "boutique",
+                        data: { ...editingListing.data, description: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Badge</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.badge || ""}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "boutique",
+                        data: {
+                          ...editingListing.data,
+                          badge: e.target.value || undefined,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="grid-2">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Image (URL ou téléversement)</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.image}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "boutique",
+                        data: { ...editingListing.data, image: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Vidéo courte (URL MP4/WEBM ou téléversement)</label>
+                  <input
+                    type="text"
+                    placeholder="/uploads/demo.mp4"
+                    value={editingListing.data.videoUrl || ""}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "boutique",
+                        data: {
+                          ...editingListing.data,
+                          videoUrl: e.target.value || undefined,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+                <label className="btn btn-outline small btn-icon" style={{ cursor: "pointer" }}>
+                  <Upload size={14} />
+                  <span>
+                    {uploadingMedia
+                      ? "Téléversement..."
+                      : "Téléverser photo / vidéo courte"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    style={{ display: "none" }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const res = await uploadMediaFile(f);
+                      if (!res) return;
+                      setEditingListing((curr) =>
+                        curr?.kind === "boutique"
+                          ? {
+                              kind: "boutique",
+                              data:
+                                res.kind === "video"
+                                  ? { ...curr.data, videoUrl: res.url }
+                                  : { ...curr.data, image: res.url },
+                            }
+                          : curr
+                      );
+                    }}
+                  />
+                </label>
+                <span className="muted small">
+                  Visuel actuel : {editingListing.data.image}
+                  {editingListing.data.videoUrl
+                    ? ` · Vidéo : ${editingListing.data.videoUrl}`
+                    : ""}
+                </span>
+              </div>
+            </>
+          )}
+
+          {editingListing.kind === "partnerProduct" && (
+            <>
+              <div className="grid-3">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Titre du produit</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.title}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerProduct",
+                        data: { ...editingListing.data, title: e.target.value },
+                      })
+                    }
+                    required
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Catégorie</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.category}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerProduct",
+                        data: { ...editingListing.data, category: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Prix (FCFA)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={500}
+                    value={editingListing.data.priceFcfa}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerProduct",
+                        data: {
+                          ...editingListing.data,
+                          priceFcfa: Number(e.target.value) || 0,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="grid-2">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Activation / Description</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.activation}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerProduct",
+                        data: { ...editingListing.data, activation: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Badge</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.badge || ""}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerProduct",
+                        data: {
+                          ...editingListing.data,
+                          badge: e.target.value || undefined,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="grid-2">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Image</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.image}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerProduct",
+                        data: { ...editingListing.data, image: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Vidéo courte</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.videoUrl || ""}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerProduct",
+                        data: {
+                          ...editingListing.data,
+                          videoUrl: e.target.value || undefined,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+                <label className="btn btn-outline small btn-icon" style={{ cursor: "pointer" }}>
+                  <Upload size={14} />
+                  <span>
+                    {uploadingMedia
+                      ? "Téléversement..."
+                      : "Téléverser photo / vidéo courte"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    style={{ display: "none" }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const res = await uploadMediaFile(f);
+                      if (!res) return;
+                      setEditingListing((curr) =>
+                        curr?.kind === "partnerProduct"
+                          ? {
+                              kind: "partnerProduct",
+                              data:
+                                res.kind === "video"
+                                  ? { ...curr.data, videoUrl: res.url }
+                                  : { ...curr.data, image: res.url },
+                            }
+                          : curr
+                      );
+                    }}
+                  />
+                </label>
+              </div>
+            </>
+          )}
+
+          {editingListing.kind === "hotelService" && (
+            <>
+              <div className="grid-3">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Titre du service</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.title}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "hotelService",
+                        data: { ...editingListing.data, title: e.target.value },
+                      })
+                    }
+                    required
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Catégorie</label>
+                  <select
+                    value={editingListing.data.category}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "hotelService",
+                        data: {
+                          ...editingListing.data,
+                          category: e.target.value as HotelServiceItem["category"],
+                        },
+                      })
+                    }
+                  >
+                    <option value="Hébergement">Hébergement</option>
+                    <option value="Bien-être">Bien-être</option>
+                    <option value="Gastronomie">Gastronomie</option>
+                    <option value="Transfert">Transfert</option>
+                  </select>
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Tarif affiché</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.priceLabel}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "hotelService",
+                        data: { ...editingListing.data, priceLabel: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="grid-2">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Description</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.description}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "hotelService",
+                        data: { ...editingListing.data, description: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Privilège membre</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.privilege}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "hotelService",
+                        data: { ...editingListing.data, privilege: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="grid-2">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Image</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.image}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "hotelService",
+                        data: { ...editingListing.data, image: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Vidéo courte</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.videoUrl || ""}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "hotelService",
+                        data: {
+                          ...editingListing.data,
+                          videoUrl: e.target.value || undefined,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+                <label className="btn btn-outline small btn-icon" style={{ cursor: "pointer" }}>
+                  <Upload size={14} />
+                  <span>
+                    {uploadingMedia
+                      ? "Téléversement..."
+                      : "Téléverser photo / vidéo courte"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    style={{ display: "none" }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const res = await uploadMediaFile(f);
+                      if (!res) return;
+                      setEditingListing((curr) =>
+                        curr?.kind === "hotelService"
+                          ? {
+                              kind: "hotelService",
+                              data:
+                                res.kind === "video"
+                                  ? { ...curr.data, videoUrl: res.url }
+                                  : { ...curr.data, image: res.url },
+                            }
+                          : curr
+                      );
+                    }}
+                  />
+                </label>
+              </div>
+            </>
+          )}
+
+          {editingListing.kind === "news" && (
+            <>
+              <div className="grid-3">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Titre</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.title}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "news",
+                        data: { ...editingListing.data, title: e.target.value },
+                      })
+                    }
+                    required
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Catégorie</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.tag}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "news",
+                        data: { ...editingListing.data, tag: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Date affichée</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.date}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "news",
+                        data: { ...editingListing.data, date: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Résumé</label>
+                <input
+                  type="text"
+                  value={editingListing.data.summary}
+                  onChange={(e) =>
+                    setEditingListing({
+                      kind: "news",
+                      data: { ...editingListing.data, summary: e.target.value },
+                    })
+                  }
+                />
+              </div>
+              <div className="grid-2">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Miniature</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.thumbnail}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "news",
+                        data: { ...editingListing.data, thumbnail: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Vidéo / Visite 3D (URL)</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.videoEmbedUrl || ""}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "news",
+                        data: {
+                          ...editingListing.data,
+                          videoEmbedUrl: e.target.value || undefined,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+                <label className="btn btn-outline small btn-icon" style={{ cursor: "pointer" }}>
+                  <Upload size={14} />
+                  <span>
+                    {uploadingMedia
+                      ? "Téléversement..."
+                      : "Téléverser miniature / vidéo"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    style={{ display: "none" }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const res = await uploadMediaFile(f);
+                      if (!res) return;
+                      setEditingListing((curr) =>
+                        curr?.kind === "news"
+                          ? {
+                              kind: "news",
+                              data:
+                                res.kind === "video"
+                                  ? {
+                                      ...curr.data,
+                                      videoEmbedUrl: res.url,
+                                      videoLabel: curr.data.videoLabel || "Voir la vidéo",
+                                    }
+                                  : { ...curr.data, thumbnail: res.url },
+                            }
+                          : curr
+                      );
+                    }}
+                  />
+                </label>
+              </div>
+            </>
+          )}
+
+          {editingListing.kind === "partnerBrand" && (
+            <>
+              <div className="grid-3">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Nom du partenaire</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.name}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerBrand",
+                        data: { ...editingListing.data, name: e.target.value },
+                      })
+                    }
+                    required
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Secteur</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.sector}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerBrand",
+                        data: { ...editingListing.data, sector: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Site / Lien de redirection</label>
+                  <input
+                    type="url"
+                    value={editingListing.data.redirectUrl}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerBrand",
+                        data: { ...editingListing.data, redirectUrl: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="grid-2">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Accroche / Tagline</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.tagline}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerBrand",
+                        data: { ...editingListing.data, tagline: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Logo (URL ou téléversement)</label>
+                  <input
+                    type="text"
+                    value={editingListing.data.logo}
+                    onChange={(e) =>
+                      setEditingListing({
+                        kind: "partnerBrand",
+                        data: { ...editingListing.data, logo: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+                <label className="btn btn-outline small btn-icon" style={{ cursor: "pointer" }}>
+                  <Upload size={14} />
+                  <span>{uploadingMedia ? "Téléversement..." : "Téléverser un logo"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: "none" }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const res = await uploadMediaFile(f);
+                      if (!res) return;
+                      setEditingListing((curr) =>
+                        curr?.kind === "partnerBrand"
+                          ? { kind: "partnerBrand", data: { ...curr.data, logo: res.url } }
+                          : curr
+                      );
+                    }}
+                  />
+                </label>
+              </div>
+            </>
+          )}
+
+          <div className="row" style={{ justifyContent: "flex-end", gap: 10 }}>
+            <button
+              type="button"
+              className="btn btn-outline small"
+              onClick={() => setEditingListing(null)}
+            >
+              Annuler
+            </button>
+            <button type="submit" className="btn btn-gold btn-icon">
+              <CheckCircle2 size={15} />
+              <span>Enregistrer les modifications</span>
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* TAB 1: MEMBERS MAINTENANCE */}
       {activeTab === "members" && (
@@ -718,7 +1653,10 @@ export function AdminDashboard() {
                   style={{ flexWrap: "wrap", gap: 12 }}
                 >
                   <div className="stack" style={{ gap: 4 }}>
-                    <div className="row" style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                    <div
+                      className="row"
+                      style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}
+                    >
                       <span className="gallery-tag">{order.invoiceNumber}</span>
                       <strong>{order.billing.fullName}</strong>
                       <span className="muted small">({order.memberId})</span>
@@ -727,8 +1665,8 @@ export function AdminDashboard() {
                       {order.items.map((i) => `${i.qty}× ${i.name}`).join(" · ")}
                     </div>
                     <div className="muted small">
-                      Retrait : {order.pickup.location} · {order.pickup.date} ({order.pickup.timeSlot}) ·{" "}
-                      {order.billing.paymentMethod}
+                      Retrait : {order.pickup.location} · {order.pickup.date} (
+                      {order.pickup.timeSlot}) · {order.billing.paymentMethod}
                     </div>
                   </div>
 
@@ -772,7 +1710,7 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* TAB 3: SHOP & PRODUCT LISTING MAINTENANCE */}
+      {/* TAB 3: SHOP, SERVICES & LISTING DETAIL MAINTENANCE */}
       {activeTab === "catalog" && (
         <div className="stack" style={{ gap: 20 }}>
           <form onSubmit={handleAddCatalogProduct} className="panel stack" style={{ gap: 14 }}>
@@ -853,28 +1791,49 @@ export function AdminDashboard() {
                 />
               </div>
               <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="adm-p-img">Visuel produit</label>
-                <select
+                <label htmlFor="adm-p-img">Visuel (preset ou téléversé)</label>
+                <input
                   id="adm-p-img"
+                  type="text"
                   value={prodImage}
                   onChange={(e) => setProdImage(e.target.value)}
-                >
-                  <option value="/images/products/polo-blason-or.jpg">Polo Blason Or</option>
-                  <option value="/images/products/casquette-tour.jpg">Casquette Tour</option>
-                  <option value="/images/products/balles-tour-12.jpg">Coffret 12 Balles Tour</option>
-                  <option value="/images/products/gant-cabretta.jpg">Gant Cabretta</option>
-                  <option value="/images/products/serviette-sac.jpg">Serviette &amp; Relève-Pitch</option>
-                  <option value="/images/products/parapluie-golf.jpg">Parapluie Double-Toile 68&quot;</option>
-                  <option value="/images/partners/demo-fer.jpg">Fer Forgé</option>
-                  <option value="/images/partners/demo-montre.jpg">Montre Chronographe</option>
-                </select>
+                />
               </div>
             </div>
 
-            <button type="submit" className="btn btn-gold btn-icon" style={{ alignSelf: "flex-start" }}>
-              <Plus size={15} />
-              <span>Ajouter au catalogue</span>
-            </button>
+            <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+              <label className="btn btn-outline small btn-icon" style={{ cursor: "pointer" }}>
+                <Upload size={14} />
+                <span>
+                  {uploadingMedia ? "Téléversement..." : "Téléverser photo / vidéo courte"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  style={{ display: "none" }}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    const res = await uploadMediaFile(f);
+                    if (!res) return;
+                    if (res.kind === "video") {
+                      setProdVideoUrl(res.url);
+                    } else {
+                      setProdImage(res.url);
+                    }
+                  }}
+                />
+              </label>
+              {prodVideoUrl && <span className="muted small">Vidéo jointe : {prodVideoUrl}</span>}
+              <button
+                type="submit"
+                className="btn btn-gold btn-icon"
+                style={{ marginLeft: "auto" }}
+              >
+                <Plus size={15} />
+                <span>Ajouter au catalogue</span>
+              </button>
+            </div>
           </form>
 
           {/* Boutique Pro-Shop Catalog */}
@@ -893,30 +1852,22 @@ export function AdminDashboard() {
                     <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
                       <span className="gallery-tag">{p.category}</span>
                       <strong>{p.name}</strong>
+                      {isVideoMediaUrl(p.videoUrl) && (
+                        <span className="badge-verified">Vidéo incluse</span>
+                      )}
                     </div>
                     <div className="muted small">{p.description}</div>
                   </div>
                   <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-                    <input
-                      type="number"
-                      aria-label={`Prix ${p.name}`}
-                      value={p.priceFcfa}
-                      step={500}
-                      min={0}
-                      onChange={(e) =>
-                        handleUpdateBoutiqueProduct(p.id, {
-                          priceFcfa: Math.max(0, Number(e.target.value) || 0),
-                        })
-                      }
-                      style={{
-                        width: 115,
-                        borderRadius: 8,
-                        padding: "6px 10px",
-                        background: "#0d0f0e",
-                        color: "#e7cf98",
-                        border: "1px solid rgba(200,159,83,0.4)",
-                      }}
-                    />
+                    <strong style={{ color: "var(--gold)" }}>{formatFcfa(p.priceFcfa)}</strong>
+                    <button
+                      type="button"
+                      className="btn btn-outline small btn-icon"
+                      onClick={() => setEditingListing({ kind: "boutique", data: { ...p } })}
+                    >
+                      <Edit3 size={14} />
+                      <span>Gérer / Modifier</span>
+                    </button>
                     <button
                       type="button"
                       className={`btn small ${p.active !== false ? "btn-gold" : "btn-outline"}`}
@@ -956,30 +1907,24 @@ export function AdminDashboard() {
                     <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
                       <span className="gallery-tag">{p.category}</span>
                       <strong>{p.title}</strong>
+                      {isVideoMediaUrl(p.videoUrl) && (
+                        <span className="badge-verified">Vidéo incluse</span>
+                      )}
                     </div>
                     <div className="muted small">{p.activation}</div>
                   </div>
                   <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-                    <input
-                      type="number"
-                      aria-label={`Prix ${p.title}`}
-                      value={p.priceFcfa}
-                      step={500}
-                      min={0}
-                      onChange={(e) =>
-                        handleUpdatePartnerProduct(p.id, {
-                          priceFcfa: Math.max(0, Number(e.target.value) || 0),
-                        })
+                    <strong style={{ color: "var(--gold)" }}>{formatFcfa(p.priceFcfa)}</strong>
+                    <button
+                      type="button"
+                      className="btn btn-outline small btn-icon"
+                      onClick={() =>
+                        setEditingListing({ kind: "partnerProduct", data: { ...p } })
                       }
-                      style={{
-                        width: 115,
-                        borderRadius: 8,
-                        padding: "6px 10px",
-                        background: "#0d0f0e",
-                        color: "#e7cf98",
-                        border: "1px solid rgba(200,159,83,0.4)",
-                      }}
-                    />
+                    >
+                      <Edit3 size={14} />
+                      <span>Gérer / Modifier</span>
+                    </button>
                     <button
                       type="button"
                       className={`btn small ${p.active !== false ? "btn-gold" : "btn-outline"}`}
@@ -1002,10 +1947,196 @@ export function AdminDashboard() {
               ))}
             </div>
           </div>
+
+          {/* Hotel Services Maintenance */}
+          <div className="panel stack" style={{ gap: 14 }}>
+            <h3 style={{ margin: 0 }}>
+              Services Hôteliers &amp; Privilèges ({registry?.hotelServices.length ?? 0})
+            </h3>
+            <div className="stack">
+              {(registry?.hotelServices ?? []).map((svc) => (
+                <div
+                  key={svc.id}
+                  className="booking-item-card row"
+                  style={{ flexWrap: "wrap", gap: 12 }}
+                >
+                  <div style={{ minWidth: 220, flex: 1 }}>
+                    <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
+                      <span className="gallery-tag">{svc.category}</span>
+                      <strong>{svc.title}</strong>
+                      {isVideoMediaUrl(svc.videoUrl) && (
+                        <span className="badge-verified">Vidéo incluse</span>
+                      )}
+                    </div>
+                    <div className="muted small">
+                      {svc.priceLabel} · {svc.privilege}
+                    </div>
+                  </div>
+                  <div className="row" style={{ gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline small btn-icon"
+                      onClick={() =>
+                        setEditingListing({ kind: "hotelService", data: { ...svc } })
+                      }
+                    >
+                      <Edit3 size={14} />
+                      <span>Gérer / Modifier</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
-      {/* TAB 4: TEE-TIMES & HOTEL REQUESTS */}
+      {/* TAB 4: NEWSLETTER & INTERNAL MEMBER MESSAGING */}
+      {activeTab === "messages" && (
+        <div className="stack" style={{ gap: 20 }}>
+          <form onSubmit={handleSendClubMessage} className="panel stack" style={{ gap: 14 }}>
+            <h3 style={{ margin: 0 }}>
+              Envoyer une Newsletter E-mail ou un Message Interne
+            </h3>
+            <div className="grid-2">
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-msg-audience">Destinataires</label>
+                <select
+                  id="adm-msg-audience"
+                  value={msgAudience}
+                  onChange={(e) => setMsgAudience(e.target.value)}
+                >
+                  <option value="Tous les membres">Tous les membres</option>
+                  <option value="Membre Fondateur · Or">Membres Fondateurs · Or</option>
+                  <option value="Membre Privilège">Membres Privilège</option>
+                  <option value="Membre Résident">Membres Résident</option>
+                  {(registry?.members ?? []).map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.fullName} ({m.id})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-msg-channel">Canal de diffusion</label>
+                <select
+                  id="adm-msg-channel"
+                  value={msgChannel}
+                  onChange={(e) =>
+                    setMsgChannel(e.target.value as ClubMessageRecord["channel"])
+                  }
+                >
+                  <option value="Messagerie Interne + Newsletter E-mail">
+                    Messagerie Interne + Newsletter E-mail
+                  </option>
+                  <option value="Messagerie Interne">Messagerie Interne uniquement</option>
+                  <option value="Newsletter E-mail">Newsletter E-mail uniquement</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="field" style={{ margin: 0 }}>
+              <label htmlFor="adm-msg-subject">Objet du message / Newsletter</label>
+              <input
+                id="adm-msg-subject"
+                type="text"
+                placeholder="Ex : Tournoi Coupe SONAPIE · Ouverture des inscriptions"
+                value={msgSubject}
+                onChange={(e) => setMsgSubject(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="field" style={{ margin: 0 }}>
+              <label htmlFor="adm-msg-body">Contenu du message</label>
+              <textarea
+                id="adm-msg-body"
+                rows={4}
+                placeholder="Rédigez votre message ou annonce pour les membres du club…"
+                value={msgBody}
+                onChange={(e) => setMsgBody(e.target.value)}
+                style={{
+                  width: "100%",
+                  border: "1px solid rgba(200,159,83,0.35)",
+                  borderRadius: 10,
+                  padding: "12px 13px",
+                  background: "#0a0b0b",
+                  color: "#f5efe2",
+                  fontFamily: "inherit",
+                }}
+                required
+              />
+            </div>
+
+            <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+              <label className="btn btn-outline small btn-icon" style={{ cursor: "pointer" }}>
+                <Upload size={14} />
+                <span>{uploadingMedia ? "Téléversement..." : "Joindre photo / vidéo"}</span>
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  style={{ display: "none" }}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    const res = await uploadMediaFile(f);
+                    if (res) setMsgMediaUrl(res.url);
+                  }}
+                />
+              </label>
+              {msgMediaUrl && <span className="muted small">Pièce jointe : {msgMediaUrl}</span>}
+              <div className="row" style={{ gap: 8, marginLeft: "auto", flexWrap: "wrap" }}>
+                <a href={buildNewsletterMailtoHref()} className="btn btn-outline small btn-icon">
+                  <Mail size={14} />
+                  <span>Ouvrir dans Client E-mail (BCC)</span>
+                </a>
+                <button type="submit" className="btn btn-gold btn-icon">
+                  <Send size={15} />
+                  <span>Diffuser aux membres</span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div className="panel stack" style={{ gap: 14 }}>
+            <h3 style={{ margin: 0 }}>
+              Historique des Envois ({registry?.messages.length ?? 0})
+            </h3>
+            <div className="stack">
+              {(registry?.messages ?? []).map((m) => (
+                <div
+                  key={m.id}
+                  className="booking-item-card row"
+                  style={{ flexWrap: "wrap", gap: 12 }}
+                >
+                  <div className="stack" style={{ gap: 4, flex: 1, minWidth: 240 }}>
+                    <div className="row" style={{ justifyContent: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                      <span className="gallery-tag">{m.audience}</span>
+                      <span className="badge-verified">{m.channel}</span>
+                    </div>
+                    <strong>{m.subject}</strong>
+                    <div className="muted small">{m.body}</div>
+                    <div className="muted small">
+                      Envoyé le {new Date(m.sentAt).toLocaleDateString("fr-FR")} · Lu par{" "}
+                      {m.readBy.length} membre(s)
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-outline small btn-icon"
+                    onClick={() => handleDeleteMessage(m.id)}
+                  >
+                    <Trash2 size={14} />
+                    <span>Supprimer</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: TEE-TIMES & HOTEL REQUESTS */}
       {activeTab === "bookings" && (
         <div className="grid-2" style={{ alignItems: "start" }}>
           <div className="panel stack">
@@ -1022,7 +2153,8 @@ export function AdminDashboard() {
                       {booking.date} · {booking.time}
                     </strong>
                     <div className="muted small">
-                      {booking.players} joueur{booking.players > 1 ? "s" : ""} · {booking.equipment}
+                      {booking.players} joueur{booking.players > 1 ? "s" : ""} ·{" "}
+                      {booking.equipment}
                     </div>
                     {booking.notes && <div className="muted small">{booking.notes}</div>}
                   </div>
@@ -1057,10 +2189,9 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* TAB 4: PLATFORM CONTENT, NEWS & PARTNERS MAINTENANCE */}
+      {/* TAB 6: PLATFORM CONTENT, NEWS & PARTNERS MAINTENANCE */}
       {activeTab === "content" && (
         <div className="stack" style={{ gap: 20 }}>
-          {/* Platform Health */}
           <div className="panel stack">
             <div className="row">
               <h3 style={{ margin: 0 }}>Supervision Technique de la Plateforme</h3>
@@ -1110,16 +2241,12 @@ export function AdminDashboard() {
               </div>
               <div className="field" style={{ margin: 0 }}>
                 <label htmlFor="adm-n-thumb">Miniature</label>
-                <select
+                <input
                   id="adm-n-thumb"
+                  type="text"
                   value={newsThumbnail}
                   onChange={(e) => setNewsThumbnail(e.target.value)}
-                >
-                  <option value="/images/hotel-president.jpg">Hôtel Président</option>
-                  <option value="/images/fairway-lake.jpg">Fairway &amp; Lac</option>
-                  <option value="/images/clubhouse-aerial.jpg">Club House &amp; Piscine</option>
-                  <option value="/images/golf-lake-green.jpg">Green du Lac</option>
-                </select>
+                />
               </div>
             </div>
             <div className="field" style={{ margin: 0 }}>
@@ -1148,16 +2275,44 @@ export function AdminDashboard() {
               <label htmlFor="adm-n-video">Lien vidéo / visite interactive (optionnel)</label>
               <input
                 id="adm-n-video"
-                type="url"
-                placeholder="https://my.matterport.com/show/?m=..."
+                type="text"
+                placeholder="https://my.matterport.com/show/?m=... ou /uploads/clip.mp4"
                 value={newsVideoUrl}
                 onChange={(e) => setNewsVideoUrl(e.target.value)}
               />
             </div>
-            <button type="submit" className="btn btn-gold btn-icon" style={{ alignSelf: "flex-start" }}>
-              <Plus size={15} />
-              <span>Publier l&apos;actualité</span>
-            </button>
+            <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+              <label className="btn btn-outline small btn-icon" style={{ cursor: "pointer" }}>
+                <Upload size={14} />
+                <span>
+                  {uploadingMedia ? "Téléversement..." : "Téléverser miniature / vidéo"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  style={{ display: "none" }}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    const res = await uploadMediaFile(f);
+                    if (!res) return;
+                    if (res.kind === "video") {
+                      setNewsVideoUrl(res.url);
+                    } else {
+                      setNewsThumbnail(res.url);
+                    }
+                  }}
+                />
+              </label>
+              <button
+                type="submit"
+                className="btn btn-gold btn-icon"
+                style={{ marginLeft: "auto" }}
+              >
+                <Plus size={15} />
+                <span>Publier l&apos;actualité</span>
+              </button>
+            </div>
           </form>
 
           <div className="panel stack">
@@ -1170,14 +2325,24 @@ export function AdminDashboard() {
                     <strong>{item.title}</strong>
                     <div className="muted small">{item.date}</div>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-outline small btn-icon"
-                    onClick={() => handleDeleteNews(item.id)}
-                  >
-                    <Trash2 size={14} />
-                    <span>Supprimer</span>
-                  </button>
+                  <div className="row" style={{ gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline small btn-icon"
+                      onClick={() => setEditingListing({ kind: "news", data: { ...item } })}
+                    >
+                      <Edit3 size={14} />
+                      <span>Gérer / Modifier</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline small btn-icon"
+                      onClick={() => handleDeleteNews(item.id)}
+                    >
+                      <Trash2 size={14} />
+                      <span>Supprimer</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1212,6 +2377,14 @@ export function AdminDashboard() {
                       border: "1px solid rgba(200,159,83,0.35)",
                     }}
                   />
+                  <button
+                    type="button"
+                    className="btn btn-outline small btn-icon"
+                    onClick={() => setEditingListing({ kind: "partnerBrand", data: { ...p } })}
+                  >
+                    <Edit3 size={14} />
+                    <span>Gérer</span>
+                  </button>
                   <button
                     type="button"
                     className={`btn small ${p.active ? "btn-gold" : "btn-outline"}`}
