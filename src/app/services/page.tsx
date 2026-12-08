@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Eye, ShieldCheck, ShoppingBag } from "lucide-react";
 import { PageHeroBanner } from "@/components/page-hero-banner";
 import { HotelBoutiqueHub } from "@/components/hotel-boutique-hub";
 
@@ -6,21 +7,24 @@ export default function ServicesPage() {
   return (
     <main className="main-content">
       <PageHeroBanner
-        eyebrow="Hôtel Président (SONAPIE) & Pro-Shop"
+        eyebrow="Hôtel Président & Pro-Shop"
         title="Hôtel &"
         titleHighlight="Boutique"
-        description="Privilèges hôteliers 5 étoiles sous gestion SONAPIE, conciergerie membre et boutique officielle du President Golf Members Club."
+        description="Visite immersive des chambres, privilèges hôteliers 5 étoiles et boutique officielle du President Golf Members Club."
         bgImage="/images/hotel-president.jpg"
-        badge="PRIVILÈGES MEMBRES · SONAPIE"
+        badge="PRIVILÈGES MEMBRES · HÔTEL PRÉSIDENT"
       >
-        <Link className="btn btn-gold" href="/club">
-          👤 Espace Membre
+        <Link className="btn btn-gold btn-icon" href="/club">
+          <ShieldCheck size={16} strokeWidth={2} />
+          <span>Espace Membre</span>
         </Link>
-        <a className="btn btn-outline-white" href="#visite-chambres">
-          🏨 Visite 3D Chambres
+        <a className="btn btn-outline-white btn-icon" href="#visite-chambres">
+          <Eye size={16} strokeWidth={2} />
+          <span>Visiter les Chambres</span>
         </a>
-        <a className="btn btn-outline-white" href="#boutique">
-          🛍️ Voir la Boutique
+        <a className="btn btn-outline-white btn-icon" href="#boutique">
+          <ShoppingBag size={16} strokeWidth={2} />
+          <span>Voir la Boutique</span>
         </a>
       </PageHeroBanner>
 

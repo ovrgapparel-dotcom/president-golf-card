@@ -1,6 +1,16 @@
 import Link from "next/link";
 import Image from "next/image";
-// course data used via InteractiveCourseMap
+import {
+  ArrowRight,
+  Award,
+  Building2,
+  ClipboardList,
+  Compass,
+  Flag,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { IntroSplash } from "@/components/intro-splash";
 import { PageHeroBanner } from "@/components/page-hero-banner";
 import { InteractiveCourseMap } from "@/components/interactive-course-map";
@@ -12,27 +22,31 @@ export default function HomePage() {
       <IntroSplash />
 
       <main className="main-content">
-        {/* Luxury Hero Banner */}
+        {/* Luxury Hero Banner — Player-Focused Scorecard Entry */}
         <PageHeroBanner
           eyebrow="Golf. Hospitalité. Business. Lifestyle. · Fondé en 1979"
           title="President Golf"
-          titleHighlight="Members Club"
-          description="Au-delà du jeu : portail officiel des membres à Yamoussoukro, carte de score digitale, réservation de départs, tournois, visites 3D Hôtel Président (SONAPIE) et écosystème partenaires."
+          titleHighlight="Scorecard & Club"
+          description="Votre compagnon digital sur le parcours 18 trous de Yamoussoukro : carte de score de précision, géolocalisation GPS, modélisation 3D, services Hôtel Président et Espace Membre."
           bgImage="/images/hero-tee-hotel.jpg"
-          badge="MEMBERS CLUB · BEYOND THE GAME"
+          badge="PAR 72 · 6 015 MÈTRES"
         >
-          <Link className="btn btn-gold" href="/club">
-            👤 Espace Membre
+          <Link className="btn btn-gold btn-icon" href="/round/new">
+            <Flag size={16} strokeWidth={2} />
+            <span>Démarrer une partie</span>
           </Link>
-          <Link className="btn btn-outline-white" href="/services">
-            🏨 Hôtel &amp; Boutique
-          </Link>
-          <Link className="btn btn-outline-white" href="/round/new">
-            ⛳ Démarrer une partie
-          </Link>
-          <a className="btn btn-outline-white" href="#carte-parcours">
-            🗺️ Carte &amp; GPS
+          <a className="btn btn-outline-white btn-icon" href="#carte-parcours">
+            <MapPin size={16} strokeWidth={2} />
+            <span>Carte &amp; GPS</span>
           </a>
+          <Link className="btn btn-outline-white btn-icon" href="/services">
+            <Building2 size={16} strokeWidth={2} />
+            <span>Hôtel &amp; Boutique</span>
+          </Link>
+          <Link className="btn btn-outline-white btn-icon" href="/club">
+            <ShieldCheck size={16} strokeWidth={2} />
+            <span>Espace Membre</span>
+          </Link>
         </PageHeroBanner>
 
         <div className="container" style={{ marginTop: -32, position: "relative", zIndex: 10 }}>
@@ -60,8 +74,59 @@ export default function HomePage() {
             </div>
           </div>
 
+          {/* Luxury Player & Ecosystem Menu Dock */}
+          <section className="ecosystem-menu-dock" aria-label="Menu principal du joueur">
+            <Link href="/round/new" className="dock-card dock-card-primary">
+              <div className="dock-icon-badge dock-icon-gold">
+                <Flag size={20} strokeWidth={1.8} />
+              </div>
+              <div className="dock-text">
+                <span className="dock-eyebrow">Scorecard 18 Trous</span>
+                <strong className="dock-title">Nouvelle Partie</strong>
+                <span className="dock-sub">Saisie directe &amp; calcul PAR</span>
+              </div>
+              <ArrowRight size={16} className="dock-arrow" />
+            </Link>
+
+            <Link href="/round" className="dock-card">
+              <div className="dock-icon-badge">
+                <ClipboardList size={20} strokeWidth={1.8} />
+              </div>
+              <div className="dock-text">
+                <span className="dock-eyebrow">Historique</span>
+                <strong className="dock-title">Mes Parties</strong>
+                <span className="dock-sub">Reprendre ou consulter</span>
+              </div>
+              <ArrowRight size={16} className="dock-arrow" />
+            </Link>
+
+            <Link href="/services" className="dock-card">
+              <div className="dock-icon-badge">
+                <Building2 size={20} strokeWidth={1.8} />
+              </div>
+              <div className="dock-text">
+                <span className="dock-eyebrow">Hospitalité 5 Étoiles</span>
+                <strong className="dock-title">Hôtel &amp; Boutique</strong>
+                <span className="dock-sub">Chambres, Suites &amp; Pro-Shop</span>
+              </div>
+              <ArrowRight size={16} className="dock-arrow" />
+            </Link>
+
+            <Link href="/club" className="dock-card dock-card-member">
+              <div className="dock-icon-badge dock-icon-gold">
+                <ShieldCheck size={20} strokeWidth={1.8} />
+              </div>
+              <div className="dock-text">
+                <span className="dock-eyebrow">Portail Connexion</span>
+                <strong className="dock-title">Espace Membre</strong>
+                <span className="dock-sub">Profil, Départs &amp; Tournois</span>
+              </div>
+              <ArrowRight size={16} className="dock-arrow" />
+            </Link>
+          </section>
+
           {/* Section 1: The Featured Interactive Golf Course Map & GPS */}
-          <section id="carte-parcours" style={{ marginTop: 44 }}>
+          <section id="carte-parcours" style={{ marginTop: 40 }}>
             <div className="section-header-luxury">
               <span className="eyebrow-gold">Navigation &amp; Topographie</span>
               <h2 className="section-title-luxury">
@@ -142,7 +207,9 @@ export default function HomePage() {
           {/* Section 3: Luxury Features Grid */}
           <section style={{ marginTop: 54 }} className="grid-2">
             <div className="panel luxury-panel">
-              <div className="luxury-icon-wrap">⛳</div>
+              <div className="luxury-icon-wrap">
+                <Flag size={24} strokeWidth={1.75} className="luxury-svg-icon" />
+              </div>
               <h3 style={{ fontSize: 20, marginTop: 12 }}>Carte de Score Digitale</h3>
               <p className="muted" style={{ marginTop: 8 }}>
                 Saisie simple trou par trou adaptée aux gants de golf, calcul des totaux Aller / Retour,
@@ -156,7 +223,9 @@ export default function HomePage() {
             </div>
 
             <div className="panel luxury-panel">
-              <div className="luxury-icon-wrap">🌐</div>
+              <div className="luxury-icon-wrap">
+                <Compass size={24} strokeWidth={1.75} className="luxury-svg-icon" />
+              </div>
               <h3 style={{ fontSize: 20, marginTop: 12 }}>Relief 3D Intégré</h3>
               <p className="muted" style={{ marginTop: 8 }}>
                 Explorez le relief et le dénivelé des 18 trous directement dans l&apos;application, sans
@@ -170,11 +239,13 @@ export default function HomePage() {
             </div>
 
             <div className="panel luxury-panel">
-              <div className="luxury-icon-wrap">👤</div>
-              <h3 style={{ fontSize: 20, marginTop: 12 }}>Portail Members Club</h3>
+              <div className="luxury-icon-wrap">
+                <Award size={24} strokeWidth={1.75} className="luxury-svg-icon" />
+              </div>
+              <h3 style={{ fontSize: 20, marginTop: 12 }}>Portail Espace Membre</h3>
               <p className="muted" style={{ marginTop: 8 }}>
-                Carte digitale, suivi de votre index WHS, réservation de départs, classement du
-                club, tournois et actualités du Club House.
+                Connexion sécurisée membre, carte digitale, suivi de votre index WHS, réservation de
+                départs, classement, tournois et actualités du Club House.
               </p>
               <div style={{ marginTop: 16 }}>
                 <Link className="btn btn-outline small" href="/club">
@@ -184,11 +255,13 @@ export default function HomePage() {
             </div>
 
             <div className="panel luxury-panel">
-              <div className="luxury-icon-wrap">🏨</div>
+              <div className="luxury-icon-wrap">
+                <Sparkles size={24} strokeWidth={1.75} className="luxury-svg-icon" />
+              </div>
               <h3 style={{ fontSize: 20, marginTop: 12 }}>Hôtel Président &amp; Boutique</h3>
               <p className="muted" style={{ marginTop: 8 }}>
-                Privilèges hôteliers 5 étoiles sous gestion SONAPIE, conciergerie, restaurant du
-                golf et équipements officiels au Pro-Shop.
+                Visites immersives des chambres, privilèges hôteliers 5 étoiles, boutique Pro-Shop et
+                activations partenaires.
               </p>
               <div style={{ marginTop: 16 }}>
                 <Link className="btn btn-outline small" href="/services">

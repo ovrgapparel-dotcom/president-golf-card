@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Building2, ClipboardList, ExternalLink, Globe } from "lucide-react";
 import {
   BOUTIQUE_PRODUCTS,
   HOTEL_RESERVATION_INFO,
@@ -89,31 +90,32 @@ export function HotelBoutiqueHub() {
 
   return (
     <div className="stack" style={{ gap: 44 }}>
-      {/* SECTION 1: VISITE VIRTUELLE 3D DES CHAMBRES (MATTERPORT) */}
+      {/* SECTION 1: VISITE IMMERSIVE DES CHAMBRES */}
       <section id="visite-chambres" className="stack" style={{ gap: 18 }}>
         <div className="section-header-luxury" style={{ textAlign: "left", margin: 0 }}>
-          <span className="eyebrow-gold">Hospitalité 5 Étoiles · Gestion SONAPIE</span>
+          <span className="eyebrow-gold">Hospitalité 5 Étoiles · Hôtel Président</span>
           <h2 className="section-title-luxury">
-            Visite Virtuelle 3D <span className="gold-gradient-text">des Chambres &amp; Suites</span>
+            Visite <span className="gold-gradient-text">des Chambres &amp; Suites</span>
           </h2>
           <p className="section-desc-luxury" style={{ margin: "6px 0 0" }}>
-            Explorez les chambres de l&apos;Hôtel Président en 3D avant de finaliser votre demande
-            de réservation.
+            Explorez les chambres de l&apos;Hôtel Président en visite immersive avant de finaliser
+            votre demande de réservation.
           </p>
         </div>
 
         <div className="panel stack" style={{ gap: 16 }}>
-          <div className="club-tabs-bar" role="tablist" aria-label="Visites virtuelles des chambres">
+          <div className="club-tabs-bar" role="tablist" aria-label="Visites des chambres">
             {HOTEL_ROOM_TOURS.map((tour) => (
               <button
                 key={tour.id}
                 type="button"
                 role="tab"
                 aria-selected={selectedRoomTourId === tour.id}
-                className={`club-tab-btn ${selectedRoomTourId === tour.id ? "active" : ""}`}
+                className={`club-tab-btn btn-icon ${selectedRoomTourId === tour.id ? "active" : ""}`}
                 onClick={() => setSelectedRoomTourId(tour.id)}
               >
-                🏨 {tour.title}
+                <Building2 size={15} strokeWidth={1.8} />
+                <span>{tour.title}</span>
               </button>
             ))}
           </div>
@@ -127,9 +129,10 @@ export function HotelBoutiqueHub() {
               href={activeRoomTour.matterportUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-outline small"
+              className="btn btn-outline small btn-icon"
             >
-              ↗ Ouvrir en plein écran
+              <ExternalLink size={14} strokeWidth={2} />
+              <span>Ouvrir en plein écran</span>
             </a>
           </div>
 
@@ -149,7 +152,7 @@ export function HotelBoutiqueHub() {
       {/* SECTION 2: RÉSERVATION HÔTEL PRÉSIDENT (PORTAIL OFFICIEL & CONCIERGERIE) */}
       <section className="stack" style={{ gap: 18 }}>
         <div className="section-header-luxury" style={{ textAlign: "left", margin: 0 }}>
-          <span className="eyebrow-gold">Réservations · Hôtel Président (SONAPIE)</span>
+          <span className="eyebrow-gold">Réservations · Hôtel Président</span>
           <h2 className="section-title-luxury">
             Services Hôteliers &amp; <span className="gold-gradient-text">Réservation en Ligne</span>
           </h2>
@@ -187,17 +190,19 @@ export function HotelBoutiqueHub() {
         <div className="club-tabs-bar">
           <button
             type="button"
-            className={`club-tab-btn ${bookingMode === "concierge" ? "active" : ""}`}
+            className={`club-tab-btn btn-icon ${bookingMode === "concierge" ? "active" : ""}`}
             onClick={() => setBookingMode("concierge")}
           >
-            📋 Demande de Réservation Membre
+            <ClipboardList size={15} strokeWidth={1.8} />
+            <span>Demande de Réservation Membre</span>
           </button>
           <button
             type="button"
-            className={`club-tab-btn ${bookingMode === "official" ? "active" : ""}`}
+            className={`club-tab-btn btn-icon ${bookingMode === "official" ? "active" : ""}`}
             onClick={() => setBookingMode("official")}
           >
-            🌐 Portail Officiel Hôtel Président (hotelpresident.ci)
+            <Globe size={15} strokeWidth={1.8} />
+            <span>Portail Officiel Hôtel Président (hotelpresident.ci)</span>
           </button>
         </div>
 
@@ -205,7 +210,7 @@ export function HotelBoutiqueHub() {
           <div className="panel stack" style={{ gap: 16 }}>
             <div className="row" style={{ flexWrap: "wrap" }}>
               <div>
-                <span className="gallery-tag">Portail Officiel · SONAPIE</span>
+                <span className="gallery-tag">Portail Officiel</span>
                 <h3 style={{ margin: "6px 0 0" }}>Hôtel Président · hotelpresident.ci/reservation</h3>
                 <p className="muted small" style={{ margin: "4px 0 0" }}>
                   {HOTEL_RESERVATION_INFO.disclaimer}
@@ -255,7 +260,7 @@ export function HotelBoutiqueHub() {
               )}
 
               <div className="field">
-                <label htmlFor="hotel-room-tour">Chambre / Suite visitée en 3D</label>
+                <label htmlFor="hotel-room-tour">Chambre / Suite sélectionnée</label>
                 <select
                   id="hotel-room-tour"
                   value={selectedRoomTourId}
@@ -325,9 +330,9 @@ export function HotelBoutiqueHub() {
             </form>
 
             <div className="stack">
-              {/* Official SONAPIE Hotel Contacts */}
+              {/* Official Hotel Contacts */}
               <div className="panel stack" style={{ background: "#f7faf8" }}>
-                <span className="gallery-tag">Contact Officiel · SONAPIE</span>
+                <span className="gallery-tag">Contact Officiel</span>
                 <h3 style={{ margin: 0 }}>Réservations Hôtel Président</h3>
                 <p className="muted small" style={{ margin: 0 }}>
                   {HOTEL_RESERVATION_INFO.disclaimer}

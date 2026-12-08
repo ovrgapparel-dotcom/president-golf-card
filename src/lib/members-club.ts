@@ -100,7 +100,7 @@ export const DEFAULT_MEMBER_PROFILE: MemberProfile = {
   homeTee: "Blancs",
   memberSince: "2019",
   validThru: "12/2027",
-  signedIn: true,
+  signedIn: false,
 };
 
 export const TEE_TIME_SLOTS = [
@@ -181,7 +181,7 @@ export const HOTEL_SERVICES: HotelServiceItem[] = [
   {
     id: "suite-presidentielle",
     category: "Hébergement",
-    title: "Suites & Chambres Vue Parcours — Hôtel Président (SONAPIE)",
+    title: "Suites & Chambres Vue Parcours — Hôtel Président",
     description: "Séjour 5 étoiles face au parcours avec accès direct au Club House et petit-déjeuner inclus.",
     privilege: "Tarif Membre -25% · Départ tardif 16h00",
     priceLabel: "À partir de 115 000 FCFA / nuit",
@@ -262,20 +262,20 @@ export const BOUTIQUE_PRODUCTS: BoutiqueProduct[] = [
 export const HOTEL_ROOM_TOURS: HotelRoomTour[] = [
   {
     id: "room-tour-1",
-    title: "Chambre & Suite Exécutive · Visite 3D I",
-    subtitle: "Immersion Matterport 360° — Aménagement & vue panoramique",
+    title: "Chambre & Suite Exécutive",
+    subtitle: "Immersion panoramique — Aménagement & vue sur le domaine",
     matterportUrl: "https://my.matterport.com/show/?m=K1x7NtZcWGu",
   },
   {
     id: "room-tour-2",
-    title: "Suite Privilège · Visite 3D II",
-    subtitle: "Immersion Matterport 360° — Espace salon & confort 5 étoiles",
+    title: "Suite Privilège",
+    subtitle: "Immersion panoramique — Espace salon & confort 5 étoiles",
     matterportUrl: "https://my.matterport.com/show/?m=C6wsQTJyfU6",
   },
   {
     id: "room-tour-3",
-    title: "Suite Présidentielle · Visite 3D III",
-    subtitle: "Immersion Matterport 360° — Prestations haut de gamme SONAPIE",
+    title: "Suite Présidentielle",
+    subtitle: "Immersion panoramique — Prestations haut de gamme",
     matterportUrl: "https://my.matterport.com/show/?m=Kv5DKrMH2Yy",
   },
 ];

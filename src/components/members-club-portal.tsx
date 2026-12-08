@@ -3,6 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  Award,
+  Building2,
+  CalendarClock,
+  Flag,
+  KeyRound,
+  LogIn,
+  LogOut,
+  Newspaper,
+  Pencil,
+  ShieldCheck,
+  Trophy,
+  UserCheck,
+} from "lucide-react";
+import {
   CLUB_LEADERBOARD,
   CLUB_NEWS,
   DEFAULT_MEMBER_PROFILE,
@@ -23,6 +37,13 @@ type PortalTab = "profile" | "teetimes" | "tournaments" | "news";
 export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: PortalTab }) {
   const [activeTab, setActiveTab] = useState<PortalTab>(initialTab);
   const [profile, setProfile] = useState<MemberProfile>(DEFAULT_MEMBER_PROFILE);
+  const [hydrated, setHydrated] = useState(false);
+
+  // Sign-in portal form state
+  const [loginIdentifier, setLoginIdentifier] = useState(DEFAULT_MEMBER_PROFILE.id);
+  const [loginPin, setLoginPin] = useState("1979");
+  const [loginError, setLoginError] = useState<string | null>(null);
+
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileSavedMsg, setProfileSavedMsg] = useState<string | null>(null);
 
@@ -42,7 +63,41 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
     setProfile(loadMemberProfile());
     setBookings(loadTeeBookings());
     setRegisteredIds(loadTournamentRegs());
+    setHydrated(true);
   }, []);
+
+  function handleMemberSignIn(e: React.FormEvent) {
+    e.preventDefault();
+    if (!loginIdentifier.trim() || !loginPin.trim()) {
+      setLoginError("Veuillez renseigner votre identifiant membre et votre code d'accès.");
+      return;
+    }
+    setLoginError(null);
+    const updated: MemberProfile = {
+      ...profile,
+      id: loginIdentifier.includes("@") ? profile.id : loginIdentifier.trim().toUpperCase(),
+      email: loginIdentifier.includes("@") ? loginIdentifier.trim() : profile.email,
+      signedIn: true,
+    };
+    setProfile(updated);
+    saveMemberProfile(updated);
+  }
+
+  function handleDemoSignIn() {
+    const updated: MemberProfile = {
+      ...DEFAULT_MEMBER_PROFILE,
+      signedIn: true,
+    };
+    setProfile(updated);
+    saveMemberProfile(updated);
+  }
+
+  function handleSignOut() {
+    const updated = { ...profile, signedIn: false };
+    setProfile(updated);
+    saveMemberProfile(updated);
+    setEditingProfile(false);
+  }
 
   function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -52,12 +107,6 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
     setEditingProfile(false);
     setProfileSavedMsg("Profil membre mis à jour.");
     setTimeout(() => setProfileSavedMsg(null), 3000);
-  }
-
-  function handleToggleAuth() {
-    const updated = { ...profile, signedIn: !profile.signedIn };
-    setProfile(updated);
-    saveMemberProfile(updated);
   }
 
   function handleCreateBooking(e: React.FormEvent) {
@@ -92,45 +141,191 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
     saveTournamentRegs(updated);
   }
 
+  // SIGN-IN PORTAL GATE (shown before entering the Members' Space)
+  if (hydrated && !profile.signedIn) {
+    return (
+      <div className="grid-2" style={{ alignItems: "stretch", gap: 24 }}>
+        <form onSubmit={handleMemberSignIn} className="panel luxury-panel stack" style={{ gap: 16 }}>
+          <div className="row">
+            <span className="gallery-tag">Portail Membre Officiel</span>
+            <ShieldCheck size={20} strokeWidth={1.8} className="luxury-svg-icon" />
+          </div>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 24 }}>Connexion à l&apos;Espace Membre</h2>
+            <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.5 }}>
+              Identifiez-vous avec votre numéro de membre ou e-mail pour accéder à votre carte
+              digitale, vos réservations de départs, vos tournois et les privilèges Hôtel Président
+              (SONAPIE).
+            </p>
+          </div>
+
+          {loginError && <div className="notice">{loginError}</div>}
+
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor="login-id">Identifiant Membre ou E-mail</label>
+            <input
+              id="login-id"
+              type="text"
+              placeholder="PGMC-1979-042"
+              value={loginIdentifier}
+              onChange={(e) => setLoginIdentifier(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor="login-pin">Code d&apos;accès Membre</label>
+            <input
+              id="login-pin"
+              type="password"
+              placeholder="••••"
+              value={loginPin}
+              onChange={(e) => setLoginPin(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="stack" style={{ gap: 10, marginTop: 4 }}>
+            <button type="submit" className="btn btn-primary btn-icon" style={{ justifyContent: "center" }}>
+              <LogIn size={16} strokeWidth={2} />
+              <span>Accéder à mon Espace Membre</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-icon"
+              style={{ justifyContent: "center" }}
+              onClick={handleDemoSignIn}
+            >
+              <KeyRound size={16} strokeWidth={1.8} />
+              <span>Accès Rapide · Membre Démo ({DEFAULT_MEMBER_PROFILE.id})</span>
+            </button>
+          </div>
+        </form>
+
+        {/* Luxury Preview Card of Members' Space */}
+        <div className="member-digital-card" style={{ justifyContent: "space-between" }}>
+          <div className="stack" style={{ gap: 14 }}>
+            <div className="member-card-top">
+              <div>
+                <div className="member-card-eyebrow">PRESIDENT GOLF MEMBERS CLUB</div>
+                <div className="member-card-tier">Services Réservés aux Membres</div>
+              </div>
+              <span className="member-status-pill">Accès Privé</span>
+            </div>
+
+            <div className="stack" style={{ gap: 12, marginTop: 6 }}>
+              <div className="portal-perk-row">
+                <UserCheck size={18} strokeWidth={1.8} className="nav-gold-icon" />
+                <div>
+                  <strong>Carte &amp; Profil Membre</strong>
+                  <div className="small" style={{ color: "#b7cbbf" }}>
+                    Carte digitale certifiée, Index WHS et repère de départ favori
+                  </div>
+                </div>
+              </div>
+              <div className="portal-perk-row">
+                <CalendarClock size={18} strokeWidth={1.8} className="nav-gold-icon" />
+                <div>
+                  <strong>Réservation de Départs (Tee-Times)</strong>
+                  <div className="small" style={{ color: "#b7cbbf" }}>
+                    Créneaux prioritaires, voiturettes électriques et caddies officiels
+                  </div>
+                </div>
+              </div>
+              <div className="portal-perk-row">
+                <Trophy size={18} strokeWidth={1.8} className="nav-gold-icon" />
+                <div>
+                  <strong>Classement &amp; Tournois</strong>
+                  <div className="small" style={{ color: "#b7cbbf" }}>
+                    Ordre du Mérite du club et inscriptions en un clic
+                  </div>
+                </div>
+              </div>
+              <div className="portal-perk-row">
+                <Newspaper size={18} strokeWidth={1.8} className="nav-gold-icon" />
+                <div>
+                  <strong>Actualités &amp; Privilèges Hôtel</strong>
+                  <div className="small" style={{ color: "#b7cbbf" }}>
+                    Annonces du Club House et avantages exclusifs Hôtel Président
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="row" style={{ flexWrap: "wrap", paddingTop: 10 }}>
+            <Link href="/round/new" className="btn btn-gold small btn-icon">
+              <Flag size={14} strokeWidth={2} />
+              <span>Jouer sans compte (Scorecard)</span>
+            </Link>
+            <Link href="/services" className="btn btn-outline-white small btn-icon">
+              <Building2 size={14} strokeWidth={2} />
+              <span>Hôtel &amp; Boutique</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="stack" style={{ gap: 24 }}>
+      {/* Signed-in Member Bar */}
+      <div className="panel row" style={{ flexWrap: "wrap", padding: "12px 18px", background: "#f7faf8" }}>
+        <div className="row" style={{ gap: 10 }}>
+          <ShieldCheck size={18} strokeWidth={2} className="luxury-svg-icon" />
+          <div>
+            <strong>{profile.fullName}</strong>{" "}
+            <span className="muted small">· {profile.id} · {profile.tier}</span>
+          </div>
+        </div>
+        <button type="button" className="btn btn-outline small btn-icon" onClick={handleSignOut}>
+          <LogOut size={14} strokeWidth={2} />
+          <span>Se déconnecter</span>
+        </button>
+      </div>
+
       {/* Portal Tab Navigation */}
       <div className="club-tabs-bar" role="tablist" aria-label="Sections Espace Membre">
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === "profile"}
-          className={`club-tab-btn ${activeTab === "profile" ? "active" : ""}`}
+          className={`club-tab-btn btn-icon ${activeTab === "profile" ? "active" : ""}`}
           onClick={() => setActiveTab("profile")}
         >
-          👤 Carte &amp; Profil Membre
+          <UserCheck size={16} strokeWidth={1.8} />
+          <span>Carte &amp; Profil Membre</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === "teetimes"}
-          className={`club-tab-btn ${activeTab === "teetimes" ? "active" : ""}`}
+          className={`club-tab-btn btn-icon ${activeTab === "teetimes" ? "active" : ""}`}
           onClick={() => setActiveTab("teetimes")}
         >
-          ⛳ Réserver un Départ
+          <CalendarClock size={16} strokeWidth={1.8} />
+          <span>Réserver un Départ</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === "tournaments"}
-          className={`club-tab-btn ${activeTab === "tournaments" ? "active" : ""}`}
+          className={`club-tab-btn btn-icon ${activeTab === "tournaments" ? "active" : ""}`}
           onClick={() => setActiveTab("tournaments")}
         >
-          🏆 Classement &amp; Tournois
+          <Trophy size={16} strokeWidth={1.8} />
+          <span>Classement &amp; Tournois</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === "news"}
-          className={`club-tab-btn ${activeTab === "news" ? "active" : ""}`}
+          className={`club-tab-btn btn-icon ${activeTab === "news" ? "active" : ""}`}
           onClick={() => setActiveTab("news")}
         >
-          📰 Actualités du Club
+          <Newspaper size={16} strokeWidth={1.8} />
+          <span>Actualités du Club</span>
         </button>
       </div>
 
@@ -144,15 +339,11 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
                 <div className="member-card-eyebrow">PRESIDENT GOLF MEMBERS CLUB</div>
                 <div className="member-card-tier">{profile.tier}</div>
               </div>
-              <span className="member-status-pill">
-                {profile.signedIn ? "● Membre Actif" : "○ Mode Invité"}
-              </span>
+              <span className="member-status-pill">● Membre Actif</span>
             </div>
 
             <div className="member-card-body">
-              <div className="member-card-name">
-                {profile.signedIn ? profile.fullName : "Visiteur Non Connecté"}
-              </div>
+              <div className="member-card-name">{profile.fullName}</div>
               <div className="member-card-id">ID : {profile.id}</div>
             </div>
 
@@ -176,15 +367,21 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
             </div>
 
             <div className="member-card-actions">
-              <button type="button" className="btn btn-gold small" onClick={handleToggleAuth}>
-                {profile.signedIn ? "Se déconnecter" : "Connexion Membre"}
+              <button
+                type="button"
+                className="btn btn-gold small btn-icon"
+                onClick={() => setEditingProfile(!editingProfile)}
+              >
+                <Pencil size={14} strokeWidth={2} />
+                <span>{editingProfile ? "Fermer l'édition" : "Modifier le profil"}</span>
               </button>
               <button
                 type="button"
-                className="btn btn-outline-white small"
-                onClick={() => setEditingProfile(!editingProfile)}
+                className="btn btn-outline-white small btn-icon"
+                onClick={handleSignOut}
               >
-                {editingProfile ? "Fermer l'édition" : "✏️ Modifier le profil"}
+                <LogOut size={14} strokeWidth={2} />
+                <span>Déconnexion</span>
               </button>
             </div>
           </div>
@@ -254,7 +451,10 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
               </form>
             ) : (
               <>
-                <h3 style={{ margin: 0 }}>Privilèges &amp; Accès Rapide</h3>
+                <div className="row">
+                  <h3 style={{ margin: 0 }}>Privilèges &amp; Accès Rapide</h3>
+                  <Award size={20} strokeWidth={1.8} className="luxury-svg-icon" />
+                </div>
                 <p className="muted" style={{ margin: 0 }}>
                   Votre carte digitale vous identifie au Club House, pour les départs prioritaires et
                   auprès de l&apos;Hôtel Président (gestion SONAPIE).
@@ -271,15 +471,17 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
                   </div>
                   <div className="stat">
                     <span className="muted small">Statut Hôtel</span>
-                    <strong>-25% SONAPIE</strong>
+                    <strong>-25% Membre</strong>
                   </div>
                 </div>
                 <div className="row" style={{ flexWrap: "wrap", marginTop: 6 }}>
-                  <Link href="/round/new" className="btn btn-primary">
-                    ⛳ Nouvelle carte de score
+                  <Link href="/round/new" className="btn btn-primary btn-icon">
+                    <Flag size={15} strokeWidth={2} />
+                    <span>Nouvelle carte de score</span>
                   </Link>
-                  <Link href="/services" className="btn btn-outline">
-                    🏨 Hôtel &amp; Boutique
+                  <Link href="/services" className="btn btn-outline btn-icon">
+                    <Building2 size={15} strokeWidth={2} />
+                    <span>Hôtel &amp; Boutique</span>
                   </Link>
                 </div>
               </>
