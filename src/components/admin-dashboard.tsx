@@ -17,6 +17,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
+  Tag,
   Trash2,
   Users,
 } from "lucide-react";
@@ -32,15 +33,17 @@ import {
   type AdminMemberRecord,
   type AdminRegistry,
   type AdminScopedOrder,
+  type BoutiqueProduct,
   type ClubNewsItem,
   type HotelBookingRequest,
   type MemberProfile,
   type OrderPickupInfo,
+  type PartnerDemoItem,
   type TeeTimeBooking,
 } from "@/lib/members-club";
 import { openBrandedInvoicePdf } from "@/lib/invoice-pdf";
 
-type AdminTab = "members" | "orders" | "bookings" | "content";
+type AdminTab = "members" | "orders" | "catalog" | "bookings" | "content";
 
 type PlatformHealth = {
   ok: boolean;
@@ -85,6 +88,15 @@ export function AdminDashboard() {
   const [newsSummary, setNewsSummary] = useState("");
   const [newsThumbnail, setNewsThumbnail] = useState("/images/hotel-president.jpg");
   const [newsVideoUrl, setNewsVideoUrl] = useState("");
+
+  // New shop/partner product form
+  const [prodSection, setProdSection] = useState<"boutique" | "partner">("boutique");
+  const [prodCategory, setProdCategory] = useState<string>("Textile");
+  const [prodName, setProdName] = useState("");
+  const [prodDesc, setProdDesc] = useState("");
+  const [prodPrice, setProdPrice] = useState(25000);
+  const [prodBadge, setProdBadge] = useState("");
+  const [prodImage, setProdImage] = useState("/images/products/polo-blason-or.jpg");
 
   function refreshAllData() {
     setRegistry(loadAdminRegistry());
@@ -243,6 +255,110 @@ export function AdminDashboard() {
     setRegistry(updated);
     saveAdminRegistry(updated);
     flashBanner("Partenaire mis à jour.");
+  }
+
+  function handleAddCatalogProduct(e: React.FormEvent) {
+    e.preventDefault();
+    if (!registry || !prodName.trim()) return;
+    if (prodSection === "boutique") {
+      const cat: BoutiqueProduct["category"] =
+        prodCategory === "Équipement" || prodCategory === "Accessoires"
+          ? prodCategory
+          : "Textile";
+      const item: BoutiqueProduct = {
+        id: `prod-${Date.now()}`,
+        category: cat,
+        name: prodName.trim(),
+        description: prodDesc.trim() || "Article officiel President Golf Members Club.",
+        priceFcfa: Math.max(0, Number(prodPrice) || 0),
+        badge: prodBadge.trim() || undefined,
+        image: prodImage,
+        active: true,
+      };
+      const updated: AdminRegistry = {
+        ...registry,
+        boutiqueProducts: [item, ...registry.boutiqueProducts],
+      };
+      setRegistry(updated);
+      saveAdminRegistry(updated);
+      flashBanner(`Produit Pro-Shop "${item.name}" ajouté.`);
+    } else {
+      const item: PartnerDemoItem = {
+        id: `pprod-${Date.now()}`,
+        category: prodCategory.trim() || "Partenaire Club",
+        title: prodName.trim(),
+        activation: prodDesc.trim() || "Offre exclusive membres au Club House.",
+        icon: "★",
+        image: prodImage,
+        priceFcfa: Math.max(0, Number(prodPrice) || 0),
+        badge: prodBadge.trim() || undefined,
+        active: true,
+      };
+      const updated: AdminRegistry = {
+        ...registry,
+        partnerProducts: [item, ...registry.partnerProducts],
+      };
+      setRegistry(updated);
+      saveAdminRegistry(updated);
+      flashBanner(`Produit Partenaire "${item.title}" ajouté.`);
+    }
+    setProdName("");
+    setProdDesc("");
+    setProdBadge("");
+  }
+
+  function handleUpdateBoutiqueProduct(
+    id: string,
+    patch: Partial<Pick<BoutiqueProduct, "priceFcfa" | "badge" | "active">>
+  ) {
+    if (!registry) return;
+    const updated: AdminRegistry = {
+      ...registry,
+      boutiqueProducts: registry.boutiqueProducts.map((p) =>
+        p.id === id ? { ...p, ...patch } : p
+      ),
+    };
+    setRegistry(updated);
+    saveAdminRegistry(updated);
+    flashBanner("Produit Pro-Shop mis à jour.");
+  }
+
+  function handleDeleteBoutiqueProduct(id: string) {
+    if (!registry) return;
+    const updated: AdminRegistry = {
+      ...registry,
+      boutiqueProducts: registry.boutiqueProducts.filter((p) => p.id !== id),
+    };
+    setRegistry(updated);
+    saveAdminRegistry(updated);
+    flashBanner("Produit Pro-Shop supprimé.");
+  }
+
+  function handleUpdatePartnerProduct(
+    id: string,
+    patch: Partial<Pick<PartnerDemoItem, "priceFcfa" | "badge" | "active">>
+  ) {
+    if (!registry) return;
+    const updated: AdminRegistry = {
+      ...registry,
+      partnerProducts: registry.partnerProducts.map((p) =>
+        p.id === id ? { ...p, ...patch } : p
+      ),
+    };
+    setRegistry(updated);
+    saveAdminRegistry(updated);
+    flashBanner("Produit partenaire mis à jour.");
+  }
+
+  function handleDeletePartnerProduct(id: string) {
+    if (!registry) return;
+    const updated: AdminRegistry = {
+      ...registry,
+      partnerProducts: registry.partnerProducts.filter((p) => p.id !== id),
+    };
+    setRegistry(updated);
+    saveAdminRegistry(updated);
+    flashBanner("Produit partenaire supprimé.");
   }
 
   if (!unlocked) {
@@ -410,6 +526,17 @@ export function AdminDashboard() {
         >
           <ShoppingBag size={15} />
           <span>Commandes &amp; Retraits ({orders.length})</span>
+        </button>
+        <button
+          type="button"
+          className={`club-tab-btn btn-icon ${activeTab === "catalog" ? "active" : ""}`}
+          onClick={() => setActiveTab("catalog")}
+        >
+          <Tag size={15} />
+          <span>
+            Boutique &amp; Produits (
+            {(registry?.boutiqueProducts.length ?? 0) + (registry?.partnerProducts.length ?? 0)})
+          </span>
         </button>
         <button
           type="button"
@@ -645,7 +772,240 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* TAB 3: TEE-TIMES & HOTEL REQUESTS */}
+      {/* TAB 3: SHOP & PRODUCT LISTING MAINTENANCE */}
+      {activeTab === "catalog" && (
+        <div className="stack" style={{ gap: 20 }}>
+          <form onSubmit={handleAddCatalogProduct} className="panel stack" style={{ gap: 14 }}>
+            <h3 style={{ margin: 0 }}>Ajouter un Article (Boutique ou Partenaire)</h3>
+            <div className="grid-3">
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-p-section">Section</label>
+                <select
+                  id="adm-p-section"
+                  value={prodSection}
+                  onChange={(e) => setProdSection(e.target.value as "boutique" | "partner")}
+                >
+                  <option value="boutique">Boutique Pro-Shop</option>
+                  <option value="partner">Produit Partenaire</option>
+                </select>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-p-cat">Catégorie</label>
+                <select
+                  id="adm-p-cat"
+                  value={prodCategory}
+                  onChange={(e) => setProdCategory(e.target.value)}
+                >
+                  <option value="Textile">Textile</option>
+                  <option value="Équipement">Équipement</option>
+                  <option value="Accessoires">Accessoires</option>
+                  <option value="Montres et accessoires">Montres et accessoires</option>
+                  <option value="Gastronomie et boissons premium">Gastronomie &amp; boissons</option>
+                </select>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-p-price">Prix (FCFA)</label>
+                <input
+                  id="adm-p-price"
+                  type="number"
+                  min={0}
+                  step={500}
+                  value={prodPrice}
+                  onChange={(e) => setProdPrice(Number(e.target.value) || 0)}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="grid-2">
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-p-name">Nom du produit</label>
+                <input
+                  id="adm-p-name"
+                  type="text"
+                  placeholder="Ex : Veste Coupe-Vent Blason Or"
+                  value={prodName}
+                  onChange={(e) => setProdName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-p-badge">Badge (optionnel)</label>
+                <input
+                  id="adm-p-badge"
+                  type="text"
+                  placeholder="Ex : Édition Club, Nouveauté"
+                  value={prodBadge}
+                  onChange={(e) => setProdBadge(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid-2">
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-p-desc">Description / Activation</label>
+                <input
+                  id="adm-p-desc"
+                  type="text"
+                  placeholder="Détails de l'article…"
+                  value={prodDesc}
+                  onChange={(e) => setProdDesc(e.target.value)}
+                />
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="adm-p-img">Visuel produit</label>
+                <select
+                  id="adm-p-img"
+                  value={prodImage}
+                  onChange={(e) => setProdImage(e.target.value)}
+                >
+                  <option value="/images/products/polo-blason-or.jpg">Polo Blason Or</option>
+                  <option value="/images/products/casquette-tour.jpg">Casquette Tour</option>
+                  <option value="/images/products/balles-tour-12.jpg">Coffret 12 Balles Tour</option>
+                  <option value="/images/products/gant-cabretta.jpg">Gant Cabretta</option>
+                  <option value="/images/products/serviette-sac.jpg">Serviette &amp; Relève-Pitch</option>
+                  <option value="/images/products/parapluie-golf.jpg">Parapluie Double-Toile 68&quot;</option>
+                  <option value="/images/partners/demo-fer.jpg">Fer Forgé</option>
+                  <option value="/images/partners/demo-montre.jpg">Montre Chronographe</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" className="btn btn-gold btn-icon" style={{ alignSelf: "flex-start" }}>
+              <Plus size={15} />
+              <span>Ajouter au catalogue</span>
+            </button>
+          </form>
+
+          {/* Boutique Pro-Shop Catalog */}
+          <div className="panel stack" style={{ gap: 14 }}>
+            <h3 style={{ margin: 0 }}>
+              Catalogue Boutique Pro-Shop ({registry?.boutiqueProducts.length ?? 0})
+            </h3>
+            <div className="stack">
+              {(registry?.boutiqueProducts ?? []).map((p) => (
+                <div
+                  key={p.id}
+                  className="booking-item-card row"
+                  style={{ flexWrap: "wrap", gap: 12 }}
+                >
+                  <div style={{ minWidth: 220, flex: 1 }}>
+                    <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
+                      <span className="gallery-tag">{p.category}</span>
+                      <strong>{p.name}</strong>
+                    </div>
+                    <div className="muted small">{p.description}</div>
+                  </div>
+                  <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                    <input
+                      type="number"
+                      aria-label={`Prix ${p.name}`}
+                      value={p.priceFcfa}
+                      step={500}
+                      min={0}
+                      onChange={(e) =>
+                        handleUpdateBoutiqueProduct(p.id, {
+                          priceFcfa: Math.max(0, Number(e.target.value) || 0),
+                        })
+                      }
+                      style={{
+                        width: 115,
+                        borderRadius: 8,
+                        padding: "6px 10px",
+                        background: "#0d0f0e",
+                        color: "#e7cf98",
+                        border: "1px solid rgba(200,159,83,0.4)",
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className={`btn small ${p.active !== false ? "btn-gold" : "btn-outline"}`}
+                      onClick={() =>
+                        handleUpdateBoutiqueProduct(p.id, { active: p.active === false })
+                      }
+                    >
+                      {p.active !== false ? "En ligne" : "Masqué"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline small btn-icon"
+                      onClick={() => handleDeleteBoutiqueProduct(p.id)}
+                    >
+                      <Trash2 size={14} />
+                      <span>Supprimer</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Partner Products Catalog */}
+          <div className="panel stack" style={{ gap: 14 }}>
+            <h3 style={{ margin: 0 }}>
+              Catalogue Produits Partenaires ({registry?.partnerProducts.length ?? 0})
+            </h3>
+            <div className="stack">
+              {(registry?.partnerProducts ?? []).map((p) => (
+                <div
+                  key={p.id}
+                  className="booking-item-card row"
+                  style={{ flexWrap: "wrap", gap: 12 }}
+                >
+                  <div style={{ minWidth: 220, flex: 1 }}>
+                    <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
+                      <span className="gallery-tag">{p.category}</span>
+                      <strong>{p.title}</strong>
+                    </div>
+                    <div className="muted small">{p.activation}</div>
+                  </div>
+                  <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                    <input
+                      type="number"
+                      aria-label={`Prix ${p.title}`}
+                      value={p.priceFcfa}
+                      step={500}
+                      min={0}
+                      onChange={(e) =>
+                        handleUpdatePartnerProduct(p.id, {
+                          priceFcfa: Math.max(0, Number(e.target.value) || 0),
+                        })
+                      }
+                      style={{
+                        width: 115,
+                        borderRadius: 8,
+                        padding: "6px 10px",
+                        background: "#0d0f0e",
+                        color: "#e7cf98",
+                        border: "1px solid rgba(200,159,83,0.4)",
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className={`btn small ${p.active !== false ? "btn-gold" : "btn-outline"}`}
+                      onClick={() =>
+                        handleUpdatePartnerProduct(p.id, { active: p.active === false })
+                      }
+                    >
+                      {p.active !== false ? "En ligne" : "Masqué"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline small btn-icon"
+                      onClick={() => handleDeletePartnerProduct(p.id)}
+                    >
+                      <Trash2 size={14} />
+                      <span>Supprimer</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: TEE-TIMES & HOTEL REQUESTS */}
       {activeTab === "bookings" && (
         <div className="grid-2" style={{ alignItems: "start" }}>
           <div className="panel stack">

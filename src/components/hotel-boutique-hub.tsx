@@ -34,11 +34,13 @@ import {
   saveBoutiqueCart,
   saveBoutiqueOrders,
   saveHotelRequests,
+  type BoutiqueProduct,
   type HotelBookingRequest,
   type MemberOrderRecord,
   type OrderBillingInfo,
   type OrderPickupInfo,
   type PartnerBrand,
+  type PartnerDemoItem,
 } from "@/lib/members-club";
 import { openBrandedInvoicePdf } from "@/lib/invoice-pdf";
 
@@ -64,6 +66,8 @@ export function HotelBoutiqueHub() {
   const [boutiqueOrders, setBoutiqueOrders] = useState<MemberOrderRecord[]>([]);
   const [lastConfirmedOrder, setLastConfirmedOrder] = useState<MemberOrderRecord | null>(null);
   const [partnerBrands, setPartnerBrands] = useState<PartnerBrand[]>(PARTNER_BRANDS);
+  const [boutiqueProducts, setBoutiqueProducts] = useState<BoutiqueProduct[]>(BOUTIQUE_PRODUCTS);
+  const [partnerProducts, setPartnerProducts] = useState<PartnerDemoItem[]>(PARTNER_PRODUCT_DEMOS);
 
   // Billing & Pickup Checkout state
   const [billingName, setBillingName] = useState("");
@@ -85,12 +89,17 @@ export function HotelBoutiqueHub() {
     setBillingEmail(profile.email);
     const registry = loadAdminRegistry();
     setPartnerBrands(registry.partners.filter((p) => p.active));
+    setBoutiqueProducts(registry.boutiqueProducts.filter((p) => p.active !== false));
+    setPartnerProducts(registry.partnerProducts.filter((p) => p.active !== false));
   }, []);
 
   const activeRoomTour =
     HOTEL_ROOM_TOURS.find((r) => r.id === selectedRoomTourId) ?? HOTEL_ROOM_TOURS[0];
 
-  const allCatalog = useMemo(() => getAllCatalogProducts(), []);
+  const allCatalog = useMemo(
+    () => getAllCatalogProducts(boutiqueProducts, partnerProducts),
+    [boutiqueProducts, partnerProducts]
+  );
   const cartItems = allCatalog.filter((p) => (cart[p.id] || 0) > 0);
   const cartTotal = cartItems.reduce((sum, p) => sum + p.priceFcfa * (cart[p.id] || 0), 0);
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
@@ -506,7 +515,7 @@ export function HotelBoutiqueHub() {
         </div>
 
         <div className="grid-3">
-          {BOUTIQUE_PRODUCTS.map((product) => {
+          {boutiqueProducts.map((product) => {
             const qty = cart[product.id] || 0;
             return (
               <div key={product.id} className="panel stack">
@@ -581,7 +590,7 @@ export function HotelBoutiqueHub() {
         </div>
 
         <div className="grid-3">
-          {PARTNER_PRODUCT_DEMOS.map((item) => {
+          {partnerProducts.map((item) => {
             const qty = cart[item.id] || 0;
             return (
               <div key={item.id} className="panel stack">

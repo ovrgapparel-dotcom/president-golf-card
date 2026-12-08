@@ -70,6 +70,7 @@ export type BoutiqueProduct = {
   priceFcfa: number;
   badge?: string;
   image: string;
+  active?: boolean;
 };
 
 export type HotelRoomTour = {
@@ -88,6 +89,7 @@ export type PartnerDemoItem = {
   image: string;
   priceFcfa: number;
   badge?: string;
+  active?: boolean;
 };
 
 export type PartnerBrand = {
@@ -510,8 +512,11 @@ export type CatalogEntry = {
   source: "boutique" | "partenaire";
 };
 
-export function getAllCatalogProducts(): CatalogEntry[] {
-  const boutique: CatalogEntry[] = BOUTIQUE_PRODUCTS.map((p) => ({
+export function getAllCatalogProducts(
+  boutiqueList: BoutiqueProduct[] = BOUTIQUE_PRODUCTS,
+  partnerList: PartnerDemoItem[] = PARTNER_PRODUCT_DEMOS
+): CatalogEntry[] {
+  const boutique: CatalogEntry[] = boutiqueList.map((p) => ({
     id: p.id,
     name: p.name,
     category: p.category,
@@ -519,7 +524,7 @@ export function getAllCatalogProducts(): CatalogEntry[] {
     image: p.image,
     source: "boutique",
   }));
-  const partners: CatalogEntry[] = PARTNER_PRODUCT_DEMOS.map((d) => ({
+  const partners: CatalogEntry[] = partnerList.map((d) => ({
     id: d.id,
     name: d.title,
     category: d.category,
@@ -690,6 +695,8 @@ export type AdminRegistry = {
   members: AdminMemberRecord[];
   news: ClubNewsItem[];
   partners: PartnerBrand[];
+  boutiqueProducts: BoutiqueProduct[];
+  partnerProducts: PartnerDemoItem[];
 };
 
 const DEFAULT_ADMIN_MEMBERS: AdminMemberRecord[] = [
@@ -757,6 +764,8 @@ export function loadAdminRegistry(): AdminRegistry {
     members: DEFAULT_ADMIN_MEMBERS,
     news: CLUB_NEWS,
     partners: PARTNER_BRANDS,
+    boutiqueProducts: BOUTIQUE_PRODUCTS,
+    partnerProducts: PARTNER_PRODUCT_DEMOS,
   };
   if (typeof window === "undefined") return fallback;
   try {
@@ -782,6 +791,12 @@ export function loadAdminRegistry(): AdminRegistry {
       members: parsed.members?.length ? parsed.members : DEFAULT_ADMIN_MEMBERS,
       news: parsed.news?.length ? parsed.news : CLUB_NEWS,
       partners: mergedPartners,
+      boutiqueProducts: parsed.boutiqueProducts?.length
+        ? parsed.boutiqueProducts
+        : BOUTIQUE_PRODUCTS,
+      partnerProducts: parsed.partnerProducts?.length
+        ? parsed.partnerProducts
+        : PARTNER_PRODUCT_DEMOS,
     };
   } catch {
     return fallback;
