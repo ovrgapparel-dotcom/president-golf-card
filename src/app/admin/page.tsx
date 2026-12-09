@@ -5,7 +5,7 @@ export default function AdminPage() {
   return (
     <div className="members-luxury-theme">
       <PageHeroBanner
-        bgImage="/images/clubhouse-aerial.jpg"
+        bgImage="/images/backoffice-banner.jpg"
         eyebrow="Back-Office · Administration"
         title="Maintenance Plateforme & Membres"
         description="Gestion des membres, commandes Pro-Shop, retraits, actualités du club et partenaires officiels."

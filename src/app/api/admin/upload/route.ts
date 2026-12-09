@@ -45,18 +45,41 @@ export async function POST(request: Request) {
       .slice(0, 40) || "media";
     const filename = `${safeBase}-${Date.now()}${ext}`;
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDir, { recursive: true });
     const bytes = Buffer.from(await file.arrayBuffer());
-    await writeFile(path.join(uploadDir, filename), bytes);
-
     const isVideo = ext === ".mp4" || ext === ".webm" || ext === ".mov";
-    return NextResponse.json({
-      ok: true,
-      url: `/uploads/${filename}`,
-      kind: isVideo ? "video" : "image",
-      filename,
-    });
+
+    try {
+      const uploadDir = path.join(process.cwd(), "public", "uploads");
+      await mkdir(uploadDir, { recursive: true });
+      await writeFile(path.join(uploadDir, filename), bytes);
+      return NextResponse.json({
+        ok: true,
+        url: `/uploads/${filename}`,
+        kind: isVideo ? "video" : "image",
+        filename,
+      });
+    } catch {
+      // Read-only serverless filesystem fallback (e.g., Vercel)
+      if (bytes.byteLength <= 2 * 1024 * 1024) {
+        const mime =
+          file.type ||
+          (isVideo ? "video/mp4" : ext === ".svg" ? "image/svg+xml" : "image/jpeg");
+        const dataUrl = `data:${mime};base64,${bytes.toString("base64")}`;
+        return NextResponse.json({
+          ok: true,
+          url: dataUrl,
+          kind: isVideo ? "video" : "image",
+          filename,
+        });
+      }
+      return NextResponse.json(
+        {
+          error:
+            "Stockage serveur en lecture seule : utilisez un fichier de moins de 2 Mo ou une URL externe.",
+        },
+        { status: 400 }
+      );
+    }
   } catch {
     return NextResponse.json(
       { error: "Impossible d'enregistrer le fichier." },
