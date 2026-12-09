@@ -7,6 +7,7 @@ import {
   Award,
   Building2,
   CalendarClock,
+  Camera,
   ClipboardList,
   FileText,
   Flag,
@@ -45,6 +46,7 @@ import {
   saveTeeBookings,
   saveTournamentRegs,
   submitCustomerMemberSignup,
+  syncMemberProfileToAdminRegistry,
   type AdminMemberRecord,
   type ClubMessageRecord,
   type ClubNewsItem,
@@ -80,6 +82,7 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
 
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileSavedMsg, setProfileSavedMsg] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   // Persistent user history state
   const [savedRounds, setSavedRounds] = useState<LocalRound[]>([]);
@@ -147,9 +150,34 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
     const updated = { ...profile, signedIn: true };
     setProfile(updated);
     saveMemberProfile(updated);
+    syncMemberProfileToAdminRegistry(updated);
     setEditingProfile(false);
     setProfileSavedMsg("Profil membre mis à jour.");
     setTimeout(() => setProfileSavedMsg(null), 3000);
+  }
+
+  async function handleUploadAvatar(file: File) {
+    setUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
+      const json = (await res.json()) as { url?: string; kind?: string; error?: string };
+      if (!res.ok || !json.url || json.kind === "video") {
+        setProfileSavedMsg(json.error || "Veuillez choisir une image (JPG, PNG, WEBP).");
+        return;
+      }
+      const updated: MemberProfile = { ...profile, avatarUrl: json.url, signedIn: true };
+      setProfile(updated);
+      saveMemberProfile(updated);
+      syncMemberProfileToAdminRegistry(updated);
+      setProfileSavedMsg("Photo de profil mise à jour.");
+      setTimeout(() => setProfileSavedMsg(null), 3000);
+    } catch {
+      setProfileSavedMsg("Impossible de téléverser la photo.");
+    } finally {
+      setUploadingAvatar(false);
+    }
   }
 
   function handleCreateBooking(e: React.FormEvent) {
@@ -552,9 +580,48 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
                 <span className="member-status-pill">● Membre Actif</span>
               </div>
 
-              <div className="member-card-body">
-                <div className="member-card-name">{profile.fullName}</div>
-                <div className="member-card-id">ID : {profile.id}</div>
+              <div className="member-card-body row" style={{ justifyContent: "flex-start", gap: 16 }}>
+                <div
+                  style={{
+                    width: 62,
+                    height: 62,
+                    borderRadius: "50%",
+                    border: "2px solid rgba(231, 207, 152, 0.75)",
+                    background: "rgba(231, 207, 152, 0.14)",
+                    overflow: "hidden",
+                    position: "relative",
+                    display: "grid",
+                    placeItems: "center",
+                    flexShrink: 0,
+                    color: "#e7cf98",
+                    fontWeight: 800,
+                    fontSize: 20,
+                  }}
+                >
+                  {profile.avatarUrl ? (
+                    <Image
+                      src={profile.avatarUrl}
+                      alt={profile.fullName}
+                      fill
+                      sizes="62px"
+                      style={{ objectFit: "cover" }}
+                      unoptimized={profile.avatarUrl.startsWith("/uploads/")}
+                    />
+                  ) : (
+                    <span>
+                      {profile.fullName
+                        .split(" ")
+                        .map((n) => n[0])
+                        .slice(0, 2)
+                        .join("")
+                        .toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <div className="member-card-name">{profile.fullName}</div>
+                  <div className="member-card-id">ID : {profile.id}</div>
+                </div>
               </div>
 
               <div className="member-card-metrics">
@@ -601,6 +668,37 @@ export function MembersClubPortal({ initialTab = "profile" }: { initialTab?: Por
               {editingProfile ? (
                 <form onSubmit={handleSaveProfile} className="stack">
                   <h3 style={{ margin: 0 }}>Paramètres du Profil Membre</h3>
+                  <div className="row" style={{ justifyContent: "flex-start", gap: 12, flexWrap: "wrap" }}>
+                    <label className="btn btn-outline small btn-icon" style={{ cursor: "pointer" }}>
+                      <Camera size={14} />
+                      <span>
+                        {uploadingAvatar ? "Téléversement..." : "Téléverser une photo de profil"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        style={{ display: "none" }}
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (f) await handleUploadAvatar(f);
+                        }}
+                      />
+                    </label>
+                    {profile.avatarUrl && (
+                      <button
+                        type="button"
+                        className="btn btn-outline small"
+                        onClick={() => {
+                          const updated = { ...profile, avatarUrl: undefined, signedIn: true };
+                          setProfile(updated);
+                          saveMemberProfile(updated);
+                          syncMemberProfileToAdminRegistry(updated);
+                        }}
+                      >
+                        Retirer la photo
+                      </button>
+                    )}
+                  </div>
                   <div className="field">
                     <label htmlFor="member-name">Nom complet</label>
                     <input

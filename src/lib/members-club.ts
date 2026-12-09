@@ -8,6 +8,7 @@ export type MemberProfile = {
   memberSince: string;
   validThru: string;
   signedIn: boolean;
+  avatarUrl?: string;
 };
 
 export type TeeTimeBooking = {
@@ -696,6 +697,7 @@ export type AdminMemberRecord = {
   pin?: string;
   pinUpdatedAt?: string;
   signupExpiresAt?: string;
+  avatarUrl?: string;
 };
 
 export type ClubMessageRecord = {
@@ -999,9 +1001,35 @@ export function syncActiveMemberProfileIfMatching(member: AdminMemberRecord): vo
       homeTee: member.homeTee,
       memberSince: member.memberSince,
       validThru: member.validThru,
+      avatarUrl: member.avatarUrl ?? current.avatarUrl,
       signedIn: member.status === "Suspendu" ? false : current.signedIn,
     });
   }
+}
+
+export function syncMemberProfileToAdminRegistry(profile: MemberProfile): void {
+  if (typeof window === "undefined") return;
+  const reg = loadAdminRegistry();
+  const exists = reg.members.some(
+    (m) =>
+      m.id.toUpperCase() === profile.id.toUpperCase() ||
+      m.email.toLowerCase() === profile.email.toLowerCase()
+  );
+  if (!exists) return;
+  const updatedMembers = reg.members.map((m) =>
+    m.id.toUpperCase() === profile.id.toUpperCase() ||
+    m.email.toLowerCase() === profile.email.toLowerCase()
+      ? {
+          ...m,
+          fullName: profile.fullName,
+          email: profile.email,
+          handicapIndex: profile.handicapIndex,
+          homeTee: profile.homeTee,
+          avatarUrl: profile.avatarUrl,
+        }
+      : m
+  );
+  saveAdminRegistry({ ...reg, members: updatedMembers });
 }
 
 export function authenticateMemberSignIn(
@@ -1054,6 +1082,7 @@ export function authenticateMemberSignIn(
         homeTee: matched.homeTee,
         memberSince: matched.memberSince,
         validThru: matched.validThru,
+        avatarUrl: matched.avatarUrl,
         signedIn: true,
       },
     };

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getRounds } from "@/lib/round-storage";
 import { PageHeroBanner } from "@/components/page-hero-banner";
+import { MembersRankingBoard } from "@/components/members-ranking-board";
 import type { LocalRound } from "@/lib/types";
 
 export default function RoundsPage() {
@@ -67,6 +68,10 @@ export default function RoundsPage() {
             ))}
           </div>
         )}
+
+        <div style={{ marginTop: 28 }}>
+          <MembersRankingBoard />
+        </div>
       </div>
     </main>
   );

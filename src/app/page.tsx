@@ -4,6 +4,7 @@ import { ClipboardList, Compass, Flag } from "lucide-react";
 import { IntroSplash } from "@/components/intro-splash";
 import { PageHeroBanner } from "@/components/page-hero-banner";
 import { InteractiveCourseMap } from "@/components/interactive-course-map";
+import { MembersRankingBoard } from "@/components/members-ranking-board";
 
 export default function HomePage() {
   return (
@@ -74,6 +75,11 @@ export default function HomePage() {
             </div>
 
             <InteractiveCourseMap />
+          </section>
+
+          {/* Section 1B: Members Ranking Board */}
+          <section id="classement-membres" style={{ marginTop: 52 }}>
+            <MembersRankingBoard />
           </section>
 
           {/* Section 2: Club Heritage & Photo Showcase */}
