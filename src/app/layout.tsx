@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import Script from "next/script";
 import "./globals.css";
@@ -21,11 +22,28 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SiteHeader />
         {children}
         <footer className="footer">
-          <div className="container row" style={{ flexWrap: "wrap" }}>
-            <span>President Golf Members Club · Yamoussoukro · Côte d&apos;Ivoire</span>
-            <Link href="/admin-login" style={{ color: "#c89f53", textDecoration: "none", fontWeight: 600 }}>
-              Administration Club
-            </Link>
+          <div className="container footer-inner">
+            <a
+              href="https://sonapie.ci/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-sonapie-link"
+              aria-label="SONAPIE — Société Nationale de gestion du Patrimoine Immobilier de l'État"
+            >
+              <Image
+                src="/images/partners/logo-sonapie.png"
+                alt="SONAPIE"
+                width={150}
+                height={44}
+                className="footer-sonapie-img"
+              />
+            </a>
+            <div className="row" style={{ gap: 18, flexWrap: "wrap" }}>
+              <span>President Golf Members Club · Yamoussoukro · Côte d&apos;Ivoire</span>
+              <Link href="/admin-login" style={{ color: "#c89f53", textDecoration: "none", fontWeight: 600 }}>
+                Administration Club
+              </Link>
+            </div>
           </div>
         </footer>
       </body>
