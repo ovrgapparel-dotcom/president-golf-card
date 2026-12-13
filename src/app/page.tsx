@@ -194,8 +194,8 @@ export default function HomePage() {
             <div className="panel luxury-panel">
               <div className="gallery-img-wrap" style={{ borderRadius: 12, marginBottom: 14 }}>
                 <Image
-                  src="/images/golf-lake-green.jpg"
-                  alt="Règles Locales et Certifications — Green du Lac"
+                  src="/images/golf-ball-turf.jpg"
+                  alt="Règles Locales et Certifications — Balle sur le fairway"
                   fill
                   sizes="(max-width: 768px) 100vw, 33vw"
                   className="gallery-img"
