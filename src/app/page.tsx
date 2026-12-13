@@ -139,8 +139,16 @@ export default function HomePage() {
           {/* Section 3: Luxury Features Grid */}
           <section style={{ marginTop: 54 }} className="grid-3">
             <div className="panel luxury-panel">
-              <div className="luxury-icon-wrap">⛳</div>
-              <h3 style={{ fontSize: 20, marginTop: 12 }}>Carte de Score Digitale</h3>
+              <div className="gallery-img-wrap" style={{ borderRadius: 12, marginBottom: 14 }}>
+                <Image
+                  src="/images/hero-tee-hotel.jpg"
+                  alt="Carte de Score Digitale — Départ au President Golf"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="gallery-img"
+                />
+              </div>
+              <h3 style={{ fontSize: 20, marginTop: 4 }}>Carte de Score Digitale</h3>
               <p className="muted" style={{ marginTop: 8 }}>
                 Saisie simple trou par trou adaptée aux gants de golf, calcul des totaux Aller / Retour,
                 handicap et écart au PAR en direct.
@@ -153,8 +161,16 @@ export default function HomePage() {
             </div>
 
             <div className="panel luxury-panel">
-              <div className="luxury-icon-wrap">🌐</div>
-              <h3 style={{ fontSize: 20, marginTop: 12 }}>Relief 3D Intégré</h3>
+              <div className="gallery-img-wrap" style={{ borderRadius: 12, marginBottom: 14 }}>
+                <Image
+                  src="/images/fairway-lake.jpg"
+                  alt="Relief 3D Intégré — Vue panoramique du parcours"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="gallery-img"
+                />
+              </div>
+              <h3 style={{ fontSize: 20, marginTop: 4 }}>Relief 3D Intégré</h3>
               <p className="muted" style={{ marginTop: 8 }}>
                 Explorez le relief et le dénivelé des 18 trous directement dans l&apos;application, sans
                 aucune redirection externe.
@@ -167,8 +183,16 @@ export default function HomePage() {
             </div>
 
             <div className="panel luxury-panel">
-              <div className="luxury-icon-wrap">📜</div>
-              <h3 style={{ fontSize: 20, marginTop: 12 }}>Règles Locales &amp; Certifications</h3>
+              <div className="gallery-img-wrap" style={{ borderRadius: 12, marginBottom: 14 }}>
+                <Image
+                  src="/images/golf-lake-green.jpg"
+                  alt="Règles Locales et Certifications — Green du Lac"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="gallery-img"
+                />
+              </div>
+              <h3 style={{ fontSize: 20, marginTop: 4 }}>Règles Locales &amp; Certifications</h3>
               <p className="muted" style={{ marginTop: 8 }}>
                 Attestation officielle, contre-signature du marqueur et règles locales du R&amp;A respectées.
                 Fonctionnement hors-ligne garanti.
