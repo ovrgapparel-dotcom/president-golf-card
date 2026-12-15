@@ -17,7 +17,7 @@ type HoleCoord = {
 };
 
 const CLUBHOUSE_COORD = { lat: 6.7971, lng: -5.2533 };
-const LAKE_CENTER_COORD = { lat: 6.7949, lng: -5.2477 };
+const LAKE_CENTER_COORD = { lat: 6.7946, lng: -5.2479 };
 
 /**
  * Recalibrated hole coordinates (1–18) aligned with the 3D circuit model
@@ -35,29 +35,29 @@ const HOLE_COORDS: Record<number, HoleCoord> = {
     greenLat: 6.7998,
     greenLng: -5.2523,
   },
-  2: { lat: 6.7999, lng: -5.252, greenLat: 6.8004, greenLng: -5.2514 },
-  3: { lat: 6.8001, lng: -5.2508, greenLat: 6.7992, greenLng: -5.2484 },
-  4: { lat: 6.7994, lng: -5.2488, greenLat: 6.8001, greenLng: -5.2505 },
-  5: { lat: 6.8002, lng: -5.2512, greenLat: 6.7972, greenLng: -5.2515 },
-  6: { lat: 6.7971, lng: -5.252, greenLat: 6.7966, greenLng: -5.2524 },
-  7: { lat: 6.7969, lng: -5.2516, greenLat: 6.7992, greenLng: -5.2512 },
-  8: { lat: 6.799, lng: -5.2509, greenLat: 6.7978, greenLng: -5.2494 },
-  9: { lat: 6.7974, lng: -5.2494, greenLat: 6.7955, greenLng: -5.2516 },
-  10: { lat: 6.7952, lng: -5.2512, greenLat: 6.7973, greenLng: -5.2488 },
-  11: { lat: 6.7972, lng: -5.2484, greenLat: 6.7954, greenLng: -5.2466 },
-  12: { lat: 6.7943, lng: -5.2466, greenLat: 6.7931, greenLng: -5.2472 },
+  2: { lat: 6.7999, lng: -5.2520, greenLat: 6.8004, greenLng: -5.2514 },
+  3: { lat: 6.8001, lng: -5.2507, greenLat: 6.7966, greenLng: -5.2486 },
+  4: { lat: 6.7974, lng: -5.2485, greenLat: 6.7998, greenLng: -5.2504 },
+  5: { lat: 6.8001, lng: -5.2512, greenLat: 6.7976, greenLng: -5.2516 },
+  6: { lat: 6.7973, lng: -5.2520, greenLat: 6.7966, greenLng: -5.2524 },
+  7: { lat: 6.7968, lng: -5.2515, greenLat: 6.7992, greenLng: -5.2510 },
+  8: { lat: 6.7988, lng: -5.2506, greenLat: 6.7956, greenLng: -5.2493 },
+  9: { lat: 6.7953, lng: -5.2494, greenLat: 6.7954, greenLng: -5.2518 },
+  10: { lat: 6.7951, lng: -5.2514, greenLat: 6.7952, greenLng: -5.2488 },
+  11: { lat: 6.7951, lng: -5.2484, greenLat: 6.7933, greenLng: -5.2480 },
+  12: { lat: 6.7924, lng: -5.2470, greenLat: 6.7931, greenLng: -5.2472 },
   13: {
     lat: 6.7936,
     lng: -5.2464,
-    waypoints: [[6.7964, -5.2466]],
-    greenLat: 6.7985,
-    greenLng: -5.2479,
+    waypoints: [[6.7960, -5.2466]],
+    greenLat: 6.7972,
+    greenLng: -5.2478,
   },
-  14: { lat: 6.7987, lng: -5.2481, greenLat: 6.8012, greenLng: -5.2456 },
-  15: { lat: 6.8009, lng: -5.2454, greenLat: 6.7991, greenLng: -5.2465 },
-  16: { lat: 6.7988, lng: -5.2468, greenLat: 6.7984, greenLng: -5.2485 },
-  17: { lat: 6.7985, lng: -5.2488, greenLat: 6.7976, greenLng: -5.2492 },
-  18: { lat: 6.7975, lng: -5.2496, greenLat: 6.7968, greenLng: -5.2524 },
+  14: { lat: 6.7975, lng: -5.2480, greenLat: 6.7996, greenLng: -5.2470 },
+  15: { lat: 6.7993, lng: -5.2467, greenLat: 6.7974, greenLng: -5.2470 },
+  16: { lat: 6.7971, lng: -5.2472, greenLat: 6.7959, greenLng: -5.2481 },
+  17: { lat: 6.7962, lng: -5.2484, greenLat: 6.7954, greenLng: -5.2491 },
+  18: { lat: 6.7954, lng: -5.2495, greenLat: 6.7968, greenLng: -5.2524 },
 };
 
 function calculateDistanceMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
