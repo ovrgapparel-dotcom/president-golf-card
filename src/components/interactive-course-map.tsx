@@ -16,48 +16,48 @@ type HoleCoord = {
   waypoints?: [number, number][];
 };
 
-const CLUBHOUSE_COORD = { lat: 6.7971, lng: -5.2533 };
-const LAKE_CENTER_COORD = { lat: 6.7946, lng: -5.2479 };
+const CLUBHOUSE_COORD = { lat: 6.7970, lng: -5.2532 };
+const LAKE_CENTER_COORD = { lat: 6.7938, lng: -5.2479 };
 
 /**
- * Recalibrated hole coordinates (1–18) aligned with the 3D circuit model
- * and Esri World Imagery satellite boundaries:
- * - Club-House (Point 19) sits at the SW corner [6.7971, -5.2533]
- * - Hole 1–4 form the NW loop; Hole 5–9 return SW & cross back to central bridge
- * - Hole 10–12 head East to the Lac aux Crocodiles & Island Green (Trou 12)
- * - Hole 13–15 climb to the NE corner; Hole 16–18 return via lake peninsula to Club-House
+ * GPS-verified hole coordinates (1–18) calibrated directly from on-course
+ * blue-dot GPS screenshots at each green and the 3D circuit model:
+ * - Club-House (Point 19) at [6.7970, -5.2532]
+ * - Hole 1–4 NW & North loop; Hole 5–9 SW & central return
+ * - Hole 10–12 South shore of Lac aux Crocodiles & Island Green (Trou 12 at [6.7922, -5.2470])
+ * - Hole 13–15 East fairway & NE corner; Hole 16–18 Peninsula, Bridge & Club-House finish
  */
 const HOLE_COORDS: Record<number, HoleCoord> = {
   1: {
     lat: 6.7975,
-    lng: -5.2529,
-    waypoints: [[6.7987, -5.2527]],
+    lng: -5.2530,
+    waypoints: [[6.7985, -5.2531]],
     greenLat: 6.7998,
     greenLng: -5.2523,
   },
   2: { lat: 6.7999, lng: -5.2520, greenLat: 6.8004, greenLng: -5.2514 },
-  3: { lat: 6.8001, lng: -5.2507, greenLat: 6.7966, greenLng: -5.2486 },
-  4: { lat: 6.7974, lng: -5.2485, greenLat: 6.7998, greenLng: -5.2504 },
-  5: { lat: 6.8001, lng: -5.2512, greenLat: 6.7976, greenLng: -5.2516 },
-  6: { lat: 6.7973, lng: -5.2520, greenLat: 6.7966, greenLng: -5.2524 },
-  7: { lat: 6.7968, lng: -5.2515, greenLat: 6.7992, greenLng: -5.2510 },
-  8: { lat: 6.7988, lng: -5.2506, greenLat: 6.7956, greenLng: -5.2493 },
-  9: { lat: 6.7953, lng: -5.2494, greenLat: 6.7954, greenLng: -5.2518 },
-  10: { lat: 6.7951, lng: -5.2514, greenLat: 6.7952, greenLng: -5.2488 },
-  11: { lat: 6.7951, lng: -5.2484, greenLat: 6.7933, greenLng: -5.2480 },
-  12: { lat: 6.7924, lng: -5.2470, greenLat: 6.7931, greenLng: -5.2472 },
+  3: { lat: 6.8001, lng: -5.2507, greenLat: 6.7960, greenLng: -5.2476 },
+  4: { lat: 6.7964, lng: -5.2476, greenLat: 6.7998, greenLng: -5.2491 },
+  5: { lat: 6.8001, lng: -5.2512, greenLat: 6.7978, greenLng: -5.2516 },
+  6: { lat: 6.7980, lng: -5.2521, greenLat: 6.7974, greenLng: -5.2523 },
+  7: { lat: 6.7970, lng: -5.2518, greenLat: 6.7984, greenLng: -5.2488 },
+  8: { lat: 6.7985, lng: -5.2498, greenLat: 6.7959, greenLng: -5.2486 },
+  9: { lat: 6.7955, lng: -5.2492, greenLat: 6.79625, greenLng: -5.25275 },
+  10: { lat: 6.7966, lng: -5.2530, greenLat: 6.7949, greenLng: -5.2493 },
+  11: { lat: 6.7948, lng: -5.2488, greenLat: 6.7921, greenLng: -5.2479 },
+  12: { lat: 6.7919, lng: -5.2475, greenLat: 6.7922, greenLng: -5.2470 },
   13: {
-    lat: 6.7936,
-    lng: -5.2464,
-    waypoints: [[6.7960, -5.2466]],
-    greenLat: 6.7972,
-    greenLng: -5.2478,
+    lat: 6.7925,
+    lng: -5.2468,
+    waypoints: [[6.7938, -5.2466]],
+    greenLat: 6.7950,
+    greenLng: -5.2469,
   },
-  14: { lat: 6.7975, lng: -5.2480, greenLat: 6.7996, greenLng: -5.2470 },
-  15: { lat: 6.7993, lng: -5.2467, greenLat: 6.7974, greenLng: -5.2470 },
-  16: { lat: 6.7971, lng: -5.2472, greenLat: 6.7959, greenLng: -5.2481 },
-  17: { lat: 6.7962, lng: -5.2484, greenLat: 6.7954, greenLng: -5.2491 },
-  18: { lat: 6.7954, lng: -5.2495, greenLat: 6.7968, greenLng: -5.2524 },
+  14: { lat: 6.7953, lng: -5.2472, greenLat: 6.7978, greenLng: -5.2469 },
+  15: { lat: 6.7981, lng: -5.2467, greenLat: 6.7962, greenLng: -5.2466 },
+  16: { lat: 6.7960, lng: -5.2468, greenLat: 6.7957, greenLng: -5.2477 },
+  17: { lat: 6.7956, lng: -5.2481, greenLat: 6.79505, greenLng: -5.2489 },
+  18: { lat: 6.7952, lng: -5.2494, greenLat: 6.7966, greenLng: -5.2527 },
 };
 
 function calculateDistanceMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
