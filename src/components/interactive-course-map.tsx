@@ -8,29 +8,56 @@ import { Course3DViewer } from "@/components/course-3d-viewer";
 import { getCourseModel } from "@/lib/virtual-tour";
 import Link from "next/link";
 
-// Calibrated coordinates strictly inside the golf course tree-lined boundaries:
-// Eastern boundary of golf course is delimited by the main avenue (lng ~ -5.2470).
-// All holes stay west of longitude -5.2470 to avoid crossing into residential neighborhood.
-// Main Lake (Lac aux Crocodiles) sits between -5.2490 and -5.2468, and lat 6.7915 to 6.7940.
-const HOLE_COORDS: Record<number, { lat: number; lng: number; greenLat: number; greenLng: number }> = {
-  1:  { lat: 6.7975, lng: -5.2530, greenLat: 6.7997, greenLng: -5.2526 }, // Near Clubhouse -> North
-  2:  { lat: 6.7998, lng: -5.2523, greenLat: 6.8002, greenLng: -5.2513 }, // NW corner
-  3:  { lat: 6.8001, lng: -5.2509, greenLat: 6.7997, greenLng: -5.2497 }, // North loop
-  4:  { lat: 6.7994, lng: -5.2493, greenLat: 6.7983, greenLng: -5.2480 }, // North-central
-  5:  { lat: 6.7986, lng: -5.2520, greenLat: 6.7999, greenLng: -5.2517 }, // Returning west
-  6:  { lat: 6.7963, lng: -5.2526, greenLat: 6.7951, greenLng: -5.2512 }, // South-west of clubhouse
-  7:  { lat: 6.7949, lng: -5.2510, greenLat: 6.7951, greenLng: -5.2493 }, // Lower fairway
-  8:  { lat: 6.7959, lng: -5.2495, greenLat: 6.7981, greenLng: -5.2495 }, // Central heading North
-  9:  { lat: 6.7980, lng: -5.2486, greenLat: 6.7972, greenLng: -5.2474 }, // Inside course, west of avenue
-  10: { lat: 6.7968, lng: -5.2530, greenLat: 6.7955, greenLng: -5.2504 }, // Near Clubhouse -> East
-  11: { lat: 6.7953, lng: -5.2499, greenLat: 6.7941, greenLng: -5.2476 }, // Toward lake
-  12: { lat: 6.7937, lng: -5.2475, greenLat: 6.7928, greenLng: -5.2472 }, // West side of lake
-  13: { lat: 6.7924, lng: -5.2470, greenLat: 6.7935, greenLng: -5.2473 }, // Southern tip of lake, inside course
-  14: { lat: 6.7937, lng: -5.2472, greenLat: 6.7962, greenLng: -5.2473 }, // East tree line inside course
-  15: { lat: 6.7966, lng: -5.2474, greenLat: 6.7985, greenLng: -5.2476 }, // Upper East inside course boundary
-  16: { lat: 6.7987, lng: -5.2476, greenLat: 6.7986, greenLng: -5.2486 }, // Upper course heading West
-  17: { lat: 6.7983, lng: -5.2484, greenLat: 6.7974, greenLng: -5.2494 }, // Center heading SW
-  18: { lat: 6.7973, lng: -5.2495, greenLat: 6.7970, greenLng: -5.2526 }, // Finishing at Clubhouse
+type HoleCoord = {
+  lat: number;
+  lng: number;
+  greenLat: number;
+  greenLng: number;
+  waypoints?: [number, number][];
+};
+
+const CLUBHOUSE_COORD = { lat: 6.7971, lng: -5.2533 };
+const LAKE_CENTER_COORD = { lat: 6.7949, lng: -5.2477 };
+
+/**
+ * Recalibrated hole coordinates (1–18) aligned with the 3D circuit model
+ * and Esri World Imagery satellite boundaries:
+ * - Club-House (Point 19) sits at the SW corner [6.7971, -5.2533]
+ * - Hole 1–4 form the NW loop; Hole 5–9 return SW & cross back to central bridge
+ * - Hole 10–12 head East to the Lac aux Crocodiles & Island Green (Trou 12)
+ * - Hole 13–15 climb to the NE corner; Hole 16–18 return via lake peninsula to Club-House
+ */
+const HOLE_COORDS: Record<number, HoleCoord> = {
+  1: {
+    lat: 6.7975,
+    lng: -5.253,
+    waypoints: [[6.7988, -5.2532]],
+    greenLat: 6.7998,
+    greenLng: -5.2522,
+  },
+  2: { lat: 6.7998, lng: -5.2519, greenLat: 6.8004, greenLng: -5.2514 },
+  3: { lat: 6.8001, lng: -5.2507, greenLat: 6.7987, greenLng: -5.2485 },
+  4: { lat: 6.7993, lng: -5.2486, greenLat: 6.8003, greenLng: -5.2505 },
+  5: { lat: 6.8002, lng: -5.2512, greenLat: 6.7972, greenLng: -5.2515 },
+  6: { lat: 6.7971, lng: -5.252, greenLat: 6.7966, greenLng: -5.2524 },
+  7: { lat: 6.7969, lng: -5.2516, greenLat: 6.7992, greenLng: -5.2512 },
+  8: { lat: 6.799, lng: -5.2509, greenLat: 6.7978, greenLng: -5.2494 },
+  9: { lat: 6.7974, lng: -5.2494, greenLat: 6.7955, greenLng: -5.2516 },
+  10: { lat: 6.7952, lng: -5.2512, greenLat: 6.7973, greenLng: -5.2488 },
+  11: { lat: 6.7972, lng: -5.2484, greenLat: 6.7954, greenLng: -5.2466 },
+  12: { lat: 6.7943, lng: -5.2466, greenLat: 6.7931, greenLng: -5.2472 },
+  13: {
+    lat: 6.7936,
+    lng: -5.2464,
+    waypoints: [[6.7964, -5.2466]],
+    greenLat: 6.7985,
+    greenLng: -5.2479,
+  },
+  14: { lat: 6.7987, lng: -5.2481, greenLat: 6.8012, greenLng: -5.2456 },
+  15: { lat: 6.8009, lng: -5.2454, greenLat: 6.7991, greenLng: -5.2465 },
+  16: { lat: 6.7988, lng: -5.2468, greenLat: 6.7984, greenLng: -5.2485 },
+  17: { lat: 6.7985, lng: -5.2488, greenLat: 6.7976, greenLng: -5.2492 },
+  18: { lat: 6.7975, lng: -5.2496, greenLat: 6.7968, greenLng: -5.2524 },
 };
 
 function calculateDistanceMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
@@ -46,6 +73,35 @@ function calculateDistanceMeters(lat1: number, lon1: number, lat2: number, lon2:
   return Math.round(R * c);
 }
 
+function calculateBearingDeg(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const phi1 = (lat1 * Math.PI) / 180;
+  const phi2 = (lat2 * Math.PI) / 180;
+  const dLambda = ((lon2 - lon1) * Math.PI) / 180;
+  const y = Math.sin(dLambda) * Math.cos(phi2);
+  const x =
+    Math.cos(phi1) * Math.sin(phi2) -
+    Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLambda);
+  const theta = Math.atan2(y, x);
+  return Math.round(((theta * 180) / Math.PI + 360) % 360);
+}
+
+function bearingToCardinal(deg: number): string {
+  const dirs = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+  return dirs[Math.round(deg / 45) % 8];
+}
+
+function getHolePathPoints(coords: HoleCoord): [number, number][] {
+  return [[coords.lat, coords.lng], ...(coords.waypoints ?? []), [coords.greenLat, coords.greenLng]];
+}
+
+function interpolatePoint(
+  p1: [number, number],
+  p2: [number, number],
+  t: number
+): [number, number] {
+  return [p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t];
+}
+
 export function InteractiveCourseMap() {
   const [selectedHole, setSelectedHole] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<"3d" | "map">("3d");
@@ -54,7 +110,7 @@ export function InteractiveCourseMap() {
     departs: true,
     greens: true,
     fairways: true,
-    bunkers: true,
+    circuit: true,
     eau: true,
     autres: true,
   });
@@ -62,7 +118,9 @@ export function InteractiveCourseMap() {
   // GPS state
   const [gpsActive, setGpsActive] = useState<boolean>(false);
   const [gpsError, setGpsError] = useState<string>("");
-  const [playerPos, setPlayerPos] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
+  const [playerPos, setPlayerPos] = useState<{ lat: number; lng: number; accuracy: number } | null>(
+    null
+  );
   const [watchId, setWatchId] = useState<number | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -71,18 +129,81 @@ export function InteractiveCourseMap() {
   const playerMarkerRef = useRef<Marker | null>(null);
   const tileLayerRef = useRef<TileLayer | null>(null);
 
-  // Keep stable refs for values used inside async map callbacks
   const selectedHoleRef = useRef(selectedHole);
   const filtersRef = useRef(filters);
+  const playerPosRef = useRef(playerPos);
   selectedHoleRef.current = selectedHole;
   filtersRef.current = filters;
+  playerPosRef.current = playerPos;
 
   const currentHoleData = HOLES[selectedHole - 1];
   const model3D = getCourseModel();
 
-  function drawMapFeatures(map: any, layer: any, LInstance: any, holeNum: number, currentFilters: typeof filters) {
+  function addGuideArrow(
+    layer: any,
+    LInstance: any,
+    from: [number, number],
+    to: [number, number],
+    t: number,
+    variant: "fairway" | "transition" | "gps",
+    delaySec = 0
+  ) {
+    const pos = interpolatePoint(from, to, t);
+    const bearing = calculateBearingDeg(from[0], from[1], to[0], to[1]);
+    const color =
+      variant === "fairway" ? "#e7cf98" : variant === "gps" ? "#34d399" : "#38bdf8";
+    const arrowIcon = LInstance.divIcon({
+      className: "custom-golf-marker",
+      html: `<div class="guide-arrow-marker guide-arrow-${variant}" style="transform:rotate(${bearing}deg);animation-delay:${delaySec}s;color:${color}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="#081a12" stroke-width="1.5">
+          <path d="M12 2L19 20L12 16L5 20L12 2Z" />
+        </svg>
+      </div>`,
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+    });
+    layer.addLayer(LInstance.marker(pos, { icon: arrowIcon, interactive: false }));
+  }
+
+  function drawMapFeatures(
+    map: any,
+    layer: any,
+    LInstance: any,
+    holeNum: number,
+    currentFilters: typeof filters,
+    currentPlayerPos: typeof playerPos
+  ) {
     layer.clearLayers();
 
+    // 1. Optional Full 1-18 Circuit Overview
+    if (currentFilters.circuit) {
+      for (let n = 1; n <= 18; n++) {
+        const c = HOLE_COORDS[n];
+        const nextC = n < 18 ? HOLE_COORDS[n + 1] : null;
+        if (n !== holeNum) {
+          layer.addLayer(
+            LInstance.polyline(getHolePathPoints(c), {
+              color: "#e7cf98",
+              weight: 2,
+              opacity: 0.28,
+            })
+          );
+          if (nextC) {
+            layer.addLayer(
+              LInstance.polyline(
+                [
+                  [c.greenLat, c.greenLng],
+                  [nextC.lat, nextC.lng],
+                ],
+                { color: "#38bdf8", weight: 1.5, dashArray: "3, 6", opacity: 0.28 }
+              )
+            );
+          }
+        }
+      }
+    }
+
+    // 2. Draw all Tee & Green markers + Active Hole Fairway & Transition Journey
     Object.entries(HOLE_COORDS).forEach(([numStr, coords]) => {
       const n = Number(numStr);
       const isCurrent = n === holeNum;
@@ -95,7 +216,9 @@ export function InteractiveCourseMap() {
           iconAnchor: [13, 13],
         });
         const teeMarker = LInstance.marker([coords.lat, coords.lng], { icon: teeIcon })
-          .bindPopup(`<strong>Trou ${n} — Départ</strong><br/>PAR ${HOLES[n - 1].par} · Index ${HOLES[n - 1].strokeIndex}`)
+          .bindPopup(
+            `<strong>Trou ${n} — Départ</strong><br/>PAR ${HOLES[n - 1].par} · Index ${HOLES[n - 1].strokeIndex}`
+          )
           .on("click", () => setSelectedHole(n));
         layer.addLayer(teeMarker);
       }
@@ -107,20 +230,79 @@ export function InteractiveCourseMap() {
           iconSize: [28, 28],
           iconAnchor: [14, 14],
         });
-        const greenMarker = LInstance.marker([coords.greenLat, coords.greenLng], { icon: greenIcon })
-          .bindPopup(`<strong>Trou ${n} — Green</strong><br/>Distance Blanc : ${HOLES[n - 1].distances.WHITE} m`)
+        const greenMarker = LInstance.marker([coords.greenLat, coords.greenLng], {
+          icon: greenIcon,
+        })
+          .bindPopup(
+            `<strong>Trou ${n} — Green</strong><br/>Distance Blanc : ${HOLES[n - 1].distances.WHITE} m`
+          )
           .on("click", () => setSelectedHole(n));
         layer.addLayer(greenMarker);
       }
 
       if (isCurrent && currentFilters.fairways) {
-        const line = LInstance.polyline(
-          [[coords.lat, coords.lng], [coords.greenLat, coords.greenLng]],
-          { color: "#c89f53", weight: 3, dashArray: "6, 8", opacity: 0.9 }
+        const pathPts = getHolePathPoints(coords);
+        layer.addLayer(
+          LInstance.polyline(pathPts, {
+            color: "#c89f53",
+            weight: 4,
+            dashArray: "8, 8",
+            opacity: 0.95,
+          })
         );
-        layer.addLayer(line);
+
+        // Animated guide arrows along each fairway segment
+        for (let i = 0; i < pathPts.length - 1; i++) {
+          const segStart = pathPts[i];
+          const segEnd = pathPts[i + 1];
+          addGuideArrow(layer, LInstance, segStart, segEnd, 0.35, "fairway", i * 0.25);
+          addGuideArrow(layer, LInstance, segStart, segEnd, 0.72, "fairway", i * 0.25 + 0.3);
+        }
+
+        // Player transition journey: Green N -> Tee N+1 (or Club House after 18)
+        const nextTarget: [number, number] =
+          n < 18
+            ? [HOLE_COORDS[n + 1].lat, HOLE_COORDS[n + 1].lng]
+            : [CLUBHOUSE_COORD.lat, CLUBHOUSE_COORD.lng];
+        const greenPt: [number, number] = [coords.greenLat, coords.greenLng];
+        const walkDist = calculateDistanceMeters(
+          greenPt[0],
+          greenPt[1],
+          nextTarget[0],
+          nextTarget[1]
+        );
+        const transitionLabel =
+          n < 18 ? `Vers Départ Trou ${n + 1} (${walkDist} m)` : `Retour Club-House (${walkDist} m)`;
+
+        layer.addLayer(
+          LInstance.polyline([greenPt, nextTarget], {
+            color: "#38bdf8",
+            weight: 3,
+            dashArray: "4, 7",
+            opacity: 0.9,
+          }).bindPopup(`<strong>Trajet joueur</strong><br/>${transitionLabel}`)
+        );
+        addGuideArrow(layer, LInstance, greenPt, nextTarget, 0.5, "transition", 0.15);
       }
     });
+
+    // 3. Live GPS guide line + animated arrow to active hole green
+    if (currentPlayerPos && HOLE_COORDS[holeNum]) {
+      const targetGreen: [number, number] = [
+        HOLE_COORDS[holeNum].greenLat,
+        HOLE_COORDS[holeNum].greenLng,
+      ];
+      const playerPt: [number, number] = [currentPlayerPos.lat, currentPlayerPos.lng];
+      layer.addLayer(
+        LInstance.polyline([playerPt, targetGreen], {
+          color: "#34d399",
+          weight: 3,
+          dashArray: "5, 6",
+          opacity: 0.9,
+        })
+      );
+      addGuideArrow(layer, LInstance, playerPt, targetGreen, 0.5, "gps", 0.1);
+    }
 
     if (currentFilters.eau) {
       const waterIcon = LInstance.divIcon({
@@ -128,8 +310,10 @@ export function InteractiveCourseMap() {
         html: `<div class="marker-water">💧 Lac aux Crocodiles</div>`,
         iconSize: [120, 24],
       });
-      const waterMarker = LInstance.marker([6.7932, -5.2448], { icon: waterIcon }).bindPopup(
-        "<strong>Obstacle d'Eau Principal (Lac)</strong><br/>Obstacle d'eau frontal avec dropping zone officielle."
+      const waterMarker = LInstance.marker([LAKE_CENTER_COORD.lat, LAKE_CENTER_COORD.lng], {
+        icon: waterIcon,
+      }).bindPopup(
+        "<strong>Obstacle d'Eau Principal (Lac aux Crocodiles)</strong><br/>Obstacle d'eau frontal avec dropping zone officielle."
       );
       layer.addLayer(waterMarker);
     }
@@ -141,7 +325,9 @@ export function InteractiveCourseMap() {
         iconSize: [140, 24],
         iconAnchor: [70, 12],
       });
-      const clubMarker = LInstance.marker([6.7971, -5.2533], { icon: clubIcon }).bindPopup(
+      const clubMarker = LInstance.marker([CLUBHOUSE_COORD.lat, CLUBHOUSE_COORD.lng], {
+        icon: clubIcon,
+      }).bindPopup(
         "<strong>Club-House du Président Golf</strong><br/>Bâtiment Roger Taillibert, Pro Shop, Piscine & Lounge (Point 19 sur la maquette)."
       );
       layer.addLayer(clubMarker);
@@ -150,14 +336,11 @@ export function InteractiveCourseMap() {
     const target = HOLE_COORDS[holeNum];
     if (target) {
       map.flyTo([(target.lat + target.greenLat) / 2, (target.lng + target.greenLng) / 2], 16, {
-        duration: 1.2,
+        duration: 1.0,
       });
     }
   }
 
-  // Initialize Leaflet Map (only once, when map tab is first shown)
-  // drawMapFeatures and mapLayer are intentionally excluded — handled by dedicated effects below
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     let isMounted = true;
 
@@ -168,7 +351,7 @@ export function InteractiveCourseMap() {
 
       if (!mapInstanceRef.current && mapContainerRef.current) {
         const map = L.map(mapContainerRef.current, {
-          center: [6.7958, -5.2483],
+          center: [6.7975, -5.2495],
           zoom: 16,
           zoomControl: false,
         });
@@ -176,7 +359,8 @@ export function InteractiveCourseMap() {
         L.control.zoom({ position: "topright" }).addTo(map);
         L.control.scale({ imperial: false, position: "bottomright" }).addTo(map);
 
-        const satelliteUrl = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+        const satelliteUrl =
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
         const osmUrl = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 
         const tileLayer = L.tileLayer(mapLayer === "satellite" ? satelliteUrl : osmUrl, {
@@ -189,7 +373,14 @@ export function InteractiveCourseMap() {
         markersLayerRef.current = markersLayer;
         mapInstanceRef.current = map;
 
-        drawMapFeatures(map, markersLayer, L, selectedHoleRef.current, filtersRef.current);
+        drawMapFeatures(
+          map,
+          markersLayer,
+          L,
+          selectedHoleRef.current,
+          filtersRef.current,
+          playerPosRef.current
+        );
       }
     }
 
@@ -197,18 +388,19 @@ export function InteractiveCourseMap() {
       void initLeaflet();
     }
 
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Swap tile layer when mapLayer changes
   useEffect(() => {
     if (!mapInstanceRef.current || !tileLayerRef.current) return;
-    const satelliteUrl = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+    const satelliteUrl =
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
     const osmUrl = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
     tileLayerRef.current.setUrl(mapLayer === "satellite" ? satelliteUrl : osmUrl);
   }, [mapLayer]);
 
-  // Invalidate Leaflet map size when tab switches to 'map' so tiles display correctly
   useEffect(() => {
     if (activeTab === "map" && mapInstanceRef.current) {
       setTimeout(() => {
@@ -217,7 +409,6 @@ export function InteractiveCourseMap() {
     }
   }, [activeTab]);
 
-  // Redraw markers when selectedHole or filters change
   useEffect(() => {
     if (!mapInstanceRef.current || !markersLayerRef.current) return;
     void import("leaflet").then((mod) => {
@@ -227,13 +418,13 @@ export function InteractiveCourseMap() {
           markersLayerRef.current,
           mod.default,
           selectedHole,
-          filters
+          filters,
+          playerPos
         );
       }
     });
-  }, [selectedHole, filters]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedHole, filters, playerPos]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Toggle GPS
   const toggleGps = () => {
     if (gpsActive) {
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
@@ -287,16 +478,37 @@ export function InteractiveCourseMap() {
     setWatchId(id);
   };
 
-  // Distance from player to green of currently selected hole
+  const activeCoords = HOLE_COORDS[selectedHole];
   const distanceToGreen =
-    playerPos && HOLE_COORDS[selectedHole]
+    playerPos && activeCoords
       ? calculateDistanceMeters(
           playerPos.lat,
           playerPos.lng,
-          HOLE_COORDS[selectedHole].greenLat,
-          HOLE_COORDS[selectedHole].greenLng
+          activeCoords.greenLat,
+          activeCoords.greenLng
         )
       : null;
+
+  // Live compass bearing (GPS -> Green if GPS active, else Tee -> Green)
+  const compassOrigin = playerPos
+    ? { lat: playerPos.lat, lng: playerPos.lng }
+    : { lat: activeCoords.lat, lng: activeCoords.lng };
+  const targetBearingDeg = calculateBearingDeg(
+    compassOrigin.lat,
+    compassOrigin.lng,
+    activeCoords.greenLat,
+    activeCoords.greenLng
+  );
+  const targetCardinal = bearingToCardinal(targetBearingDeg);
+
+  const nextTeeCoord =
+    selectedHole < 18 ? HOLE_COORDS[selectedHole + 1] : CLUBHOUSE_COORD;
+  const transitionMeters = calculateDistanceMeters(
+    activeCoords.greenLat,
+    activeCoords.greenLng,
+    nextTeeCoord.lat,
+    nextTeeCoord.lng
+  );
 
   return (
     <div className="course-interactive-card">
@@ -324,7 +536,6 @@ export function InteractiveCourseMap() {
       </div>
 
       <div className="course-map-grid">
-        {/* Left column: Visual Area (Map and 3D both mounted, toggled via display to avoid reload) */}
         <div className="map-visual-pane">
           <div
             className="leaflet-wrapper"
@@ -365,16 +576,16 @@ export function InteractiveCourseMap() {
                   onChange={(e) => setFilters({ ...filters, fairways: e.target.checked })}
                 />
                 <span className="legend-box box-fairway" />
-                <span>Fairways</span>
+                <span>Flèches &amp; Trajet</span>
               </label>
               <label className="legend-item">
                 <input
                   type="checkbox"
-                  checked={filters.bunkers}
-                  onChange={(e) => setFilters({ ...filters, bunkers: e.target.checked })}
+                  checked={filters.circuit}
+                  onChange={(e) => setFilters({ ...filters, circuit: e.target.checked })}
                 />
                 <span className="legend-box box-bunker" />
-                <span>Bunkers</span>
+                <span>Circuit 1–18</span>
               </label>
               <label className="legend-item">
                 <input
@@ -418,6 +629,30 @@ export function InteractiveCourseMap() {
                 />
                 <span>Plan OSM</span>
               </label>
+            </div>
+
+            {/* Navigation Compass Overlay */}
+            <div className="map-overlay-card map-compass-card" aria-label="Boussole de parcours">
+              <div className="compass-dial">
+                <span className="compass-n">N</span>
+                <span className="compass-e">E</span>
+                <span className="compass-s">S</span>
+                <span className="compass-w">O</span>
+                <div
+                  className="compass-needle"
+                  style={{ transform: `rotate(${targetBearingDeg}deg)` }}
+                />
+              </div>
+              <div className="compass-meta">
+                <strong>
+                  {targetCardinal} · {targetBearingDeg}°
+                </strong>
+                <span>
+                  {distanceToGreen !== null
+                    ? `GPS → Green ${selectedHole} : ${distanceToGreen} m`
+                    : `Cap Trou ${selectedHole} (${currentHoleData.distances.WHITE} m)`}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -472,7 +707,7 @@ export function InteractiveCourseMap() {
             <span className="badge-carto">DONNÉES OFFICIELLES DU CLUB</span>
           </div>
           <p className="hole-carto-notice">
-            Caractéristiques et distances exactes validées pour le President Golf de Yamoussoukro.
+            Caractéristiques, cap boussole et trajet joueur recalibrés selon la maquette 3D officielle.
           </p>
 
           <div className="hole-info-details-table">
@@ -493,16 +728,13 @@ export function InteractiveCourseMap() {
               <span className="detail-val">{currentHoleData.distances.RED} m</span>
             </div>
             <div className="detail-row">
-              <span className="detail-label">Green</span>
-              <span className="detail-val">Green régulier en herbe naturelle</span>
-            </div>
-            <div className="detail-row">
-              <span className="detail-label">Fairway</span>
-              <span className="detail-val">Fairway tropical bordé d&apos;arbres</span>
-            </div>
-            <div className="detail-row">
-              <span className="detail-label">Bunkers</span>
-              <span className="detail-val">Bunkers de protection de green</span>
+              <span className="detail-label">Cap &amp; Trajet</span>
+              <span className="detail-val">
+                {targetCardinal} ({targetBearingDeg}°) ·{" "}
+                {selectedHole < 18
+                  ? `Vers Trou ${selectedHole + 1} (${transitionMeters} m)`
+                  : `Retour Club-House (${transitionMeters} m)`}
+              </span>
             </div>
             <div className="detail-row">
               <span className="detail-label">Eau</span>

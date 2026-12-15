@@ -1294,6 +1294,79 @@ a { color: inherit; text-decoration: none; }
 .stat strong { display: block; font-size: 20px; margin-top: 4px; }
 .notice { border: 1px solid #eadbb6; background: #fbf7eb; color: #6b5424; padding: 12px 14px; border-radius: 12px; font-size: 12px; line-height: 1.5; }
 .footer { padding: 32px 0; color: #7f9087; font-size: 13px; border-top: 1px solid var(--line); margin-top: 56px; background: #071d15; color: #cbd9d1; }
+
+/* Animated Guide Arrows & Compass on Interactive Map */
+@keyframes guideArrowPulse {
+  0%, 100% { opacity: 0.55; filter: drop-shadow(0 0 2px rgba(0,0,0,0.65)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 8px rgba(231,207,152,0.9)); }
+}
+
+.guide-arrow-marker {
+  display: grid;
+  place-items: center;
+  animation: guideArrowPulse 1.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.map-compass-card {
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgba(8, 20, 15, 0.9);
+  color: #f4efe3;
+  border: 1px solid rgba(200, 159, 83, 0.55);
+  z-index: 500;
+}
+
+.compass-dial {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(231, 207, 152, 0.7);
+  background: radial-gradient(circle, #142a20 0%, #09140f 100%);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.compass-n,
+.compass-e,
+.compass-s,
+.compass-w {
+  position: absolute;
+  font-size: 8px;
+  font-weight: 800;
+  color: #c89f53;
+  line-height: 1;
+}
+.compass-n { top: 2px; left: 50%; transform: translateX(-50%); color: #facc15; }
+.compass-s { bottom: 2px; left: 50%; transform: translateX(-50%); }
+.compass-e { right: 3px; top: 50%; transform: translateY(-50%); }
+.compass-w { left: 3px; top: 50%; transform: translateY(-50%); }
+
+.compass-needle {
+  width: 3px;
+  height: 24px;
+  background: linear-gradient(to bottom, #facc15 0%, #facc15 50%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0.35) 100%);
+  border-radius: 999px;
+  transition: transform 0.35s ease;
+}
+
+.compass-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+
+.compass-meta strong {
+  color: #e7cf98;
+  font-size: 12px;
+}
 .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .footer-sonapie-link { display: inline-flex; align-items: center; background: #ffffff; border-radius: 10px; padding: 6px 12px; border: 1px solid rgba(200, 159, 83, 0.45); transition: transform 0.15s ease, box-shadow 0.15s ease; }
 .footer-sonapie-link:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
