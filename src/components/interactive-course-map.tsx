@@ -106,6 +106,7 @@ export function InteractiveCourseMap() {
   const [selectedHole, setSelectedHole] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<"3d" | "map">("3d");
   const [mapLayer, setMapLayer] = useState<"satellite" | "osm">("satellite");
+  const [legendOpen, setLegendOpen] = useState<boolean>(false);
   const [filters, setFilters] = useState({
     departs: true,
     greens: true,
@@ -541,68 +542,80 @@ export function InteractiveCourseMap() {
           >
             <div ref={mapContainerRef} className="leaflet-map-root" />
 
-            {/* Floating Layer Controls */}
-            <div className="map-overlay-card map-legend-card">
-              <div className="legend-title">Éléments du parcours</div>
-              <label className="legend-item">
-                <input
-                  type="checkbox"
-                  checked={filters.departs}
-                  onChange={(e) => setFilters({ ...filters, departs: e.target.checked })}
-                />
-                <span className="legend-color-dots">
-                  <span className="dot dot-white" />
-                  <span className="dot dot-yellow" />
-                  <span className="dot dot-blue" />
-                  <span className="dot dot-red" />
-                </span>
-                <span>Départs</span>
-              </label>
-              <label className="legend-item">
-                <input
-                  type="checkbox"
-                  checked={filters.greens}
-                  onChange={(e) => setFilters({ ...filters, greens: e.target.checked })}
-                />
-                <span className="legend-box box-green" />
-                <span>Greens</span>
-              </label>
-              <label className="legend-item">
-                <input
-                  type="checkbox"
-                  checked={filters.fairways}
-                  onChange={(e) => setFilters({ ...filters, fairways: e.target.checked })}
-                />
-                <span className="legend-box box-fairway" />
-                <span>Flèches &amp; Trajet</span>
-              </label>
-              <label className="legend-item">
-                <input
-                  type="checkbox"
-                  checked={filters.circuit}
-                  onChange={(e) => setFilters({ ...filters, circuit: e.target.checked })}
-                />
-                <span className="legend-box box-bunker" />
-                <span>Circuit 1–18</span>
-              </label>
-              <label className="legend-item">
-                <input
-                  type="checkbox"
-                  checked={filters.eau}
-                  onChange={(e) => setFilters({ ...filters, eau: e.target.checked })}
-                />
-                <span className="legend-box box-water" />
-                <span>Eau</span>
-              </label>
-              <label className="legend-item">
-                <input
-                  type="checkbox"
-                  checked={filters.autres}
-                  onChange={(e) => setFilters({ ...filters, autres: e.target.checked })}
-                />
-                <span className="legend-box box-other" />
-                <span>Autres</span>
-              </label>
+            {/* Floating Layer Controls (collapsed by default on mobile) */}
+            <div className={`map-overlay-card map-legend-card ${legendOpen ? "is-open" : "is-collapsed"}`}>
+              <button
+                type="button"
+                className="legend-toggle-btn"
+                onClick={() => setLegendOpen((prev) => !prev)}
+                aria-expanded={legendOpen}
+              >
+                <span className="legend-title">Éléments</span>
+                <span className="legend-chevron">{legendOpen ? "▴" : "▾"}</span>
+              </button>
+              {legendOpen && (
+                <div className="legend-items-list">
+                  <label className="legend-item">
+                    <input
+                      type="checkbox"
+                      checked={filters.departs}
+                      onChange={(e) => setFilters({ ...filters, departs: e.target.checked })}
+                    />
+                    <span className="legend-color-dots">
+                      <span className="dot dot-white" />
+                      <span className="dot dot-yellow" />
+                      <span className="dot dot-blue" />
+                      <span className="dot dot-red" />
+                    </span>
+                    <span>Départs</span>
+                  </label>
+                  <label className="legend-item">
+                    <input
+                      type="checkbox"
+                      checked={filters.greens}
+                      onChange={(e) => setFilters({ ...filters, greens: e.target.checked })}
+                    />
+                    <span className="legend-box box-green" />
+                    <span>Greens</span>
+                  </label>
+                  <label className="legend-item">
+                    <input
+                      type="checkbox"
+                      checked={filters.fairways}
+                      onChange={(e) => setFilters({ ...filters, fairways: e.target.checked })}
+                    />
+                    <span className="legend-box box-fairway" />
+                    <span>Flèches &amp; Trajet</span>
+                  </label>
+                  <label className="legend-item">
+                    <input
+                      type="checkbox"
+                      checked={filters.circuit}
+                      onChange={(e) => setFilters({ ...filters, circuit: e.target.checked })}
+                    />
+                    <span className="legend-box box-bunker" />
+                    <span>Circuit 1–18</span>
+                  </label>
+                  <label className="legend-item">
+                    <input
+                      type="checkbox"
+                      checked={filters.eau}
+                      onChange={(e) => setFilters({ ...filters, eau: e.target.checked })}
+                    />
+                    <span className="legend-box box-water" />
+                    <span>Eau</span>
+                  </label>
+                  <label className="legend-item">
+                    <input
+                      type="checkbox"
+                      checked={filters.autres}
+                      onChange={(e) => setFilters({ ...filters, autres: e.target.checked })}
+                    />
+                    <span className="legend-box box-other" />
+                    <span>Autres</span>
+                  </label>
+                </div>
+              )}
             </div>
 
             {/* Floating Tile Switcher */}
