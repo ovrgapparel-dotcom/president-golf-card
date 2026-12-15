@@ -36,11 +36,11 @@ const HOLE_COORDS: Record<number, HoleCoord> = {
     greenLng: -5.2523,
   },
   2: { lat: 6.7999, lng: -5.2520, greenLat: 6.8004, greenLng: -5.2514 },
-  3: { lat: 6.8001, lng: -5.2507, greenLat: 6.7960, greenLng: -5.2476 },
-  4: { lat: 6.7964, lng: -5.2476, greenLat: 6.7998, greenLng: -5.2491 },
+  3: { lat: 6.8001, lng: -5.2507, greenLat: 6.7968, greenLng: -5.2483 },
+  4: { lat: 6.7985, lng: -5.2484, greenLat: 6.8001, greenLng: -5.2504 },
   5: { lat: 6.8001, lng: -5.2512, greenLat: 6.7978, greenLng: -5.2516 },
   6: { lat: 6.7980, lng: -5.2521, greenLat: 6.7974, greenLng: -5.2523 },
-  7: { lat: 6.7970, lng: -5.2518, greenLat: 6.7984, greenLng: -5.2488 },
+  7: { lat: 6.7966, lng: -5.2514, greenLat: 6.7989, greenLng: -5.2510 },
   8: { lat: 6.7985, lng: -5.2498, greenLat: 6.7959, greenLng: -5.2486 },
   9: { lat: 6.7955, lng: -5.2492, greenLat: 6.79625, greenLng: -5.25275 },
   10: { lat: 6.7966, lng: -5.2530, greenLat: 6.7949, greenLng: -5.2493 },
@@ -56,7 +56,7 @@ const HOLE_COORDS: Record<number, HoleCoord> = {
   14: { lat: 6.7953, lng: -5.2472, greenLat: 6.7978, greenLng: -5.2469 },
   15: { lat: 6.7981, lng: -5.2467, greenLat: 6.7962, greenLng: -5.2466 },
   16: { lat: 6.7960, lng: -5.2468, greenLat: 6.7957, greenLng: -5.2477 },
-  17: { lat: 6.7956, lng: -5.2481, greenLat: 6.79505, greenLng: -5.2489 },
+  17: { lat: 6.7966, lng: -5.2481, greenLat: 6.79505, greenLng: -5.2489 },
   18: { lat: 6.7952, lng: -5.2494, greenLat: 6.7966, greenLng: -5.2527 },
 };
 
