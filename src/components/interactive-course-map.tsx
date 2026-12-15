@@ -30,14 +30,14 @@ const LAKE_CENTER_COORD = { lat: 6.7949, lng: -5.2477 };
 const HOLE_COORDS: Record<number, HoleCoord> = {
   1: {
     lat: 6.7975,
-    lng: -5.253,
-    waypoints: [[6.7988, -5.2532]],
+    lng: -5.2529,
+    waypoints: [[6.7987, -5.2527]],
     greenLat: 6.7998,
-    greenLng: -5.2522,
+    greenLng: -5.2523,
   },
-  2: { lat: 6.7998, lng: -5.2519, greenLat: 6.8004, greenLng: -5.2514 },
-  3: { lat: 6.8001, lng: -5.2507, greenLat: 6.7987, greenLng: -5.2485 },
-  4: { lat: 6.7993, lng: -5.2486, greenLat: 6.8003, greenLng: -5.2505 },
+  2: { lat: 6.7999, lng: -5.252, greenLat: 6.8004, greenLng: -5.2514 },
+  3: { lat: 6.8001, lng: -5.2508, greenLat: 6.7992, greenLng: -5.2484 },
+  4: { lat: 6.7994, lng: -5.2488, greenLat: 6.8001, greenLng: -5.2505 },
   5: { lat: 6.8002, lng: -5.2512, greenLat: 6.7972, greenLng: -5.2515 },
   6: { lat: 6.7971, lng: -5.252, greenLat: 6.7966, greenLng: -5.2524 },
   7: { lat: 6.7969, lng: -5.2516, greenLat: 6.7992, greenLng: -5.2512 },
@@ -110,7 +110,7 @@ export function InteractiveCourseMap() {
     departs: true,
     greens: true,
     fairways: true,
-    circuit: true,
+    circuit: false,
     eau: true,
     autres: true,
   });
@@ -155,12 +155,12 @@ export function InteractiveCourseMap() {
     const arrowIcon = LInstance.divIcon({
       className: "custom-golf-marker",
       html: `<div class="guide-arrow-marker guide-arrow-${variant}" style="transform:rotate(${bearing}deg);animation-delay:${delaySec}s;color:${color}">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="#081a12" stroke-width="1.5">
-          <path d="M12 2L19 20L12 16L5 20L12 2Z" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15" />
         </svg>
       </div>`,
-      iconSize: [22, 22],
-      iconAnchor: [11, 11],
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
     });
     layer.addLayer(LInstance.marker(pos, { icon: arrowIcon, interactive: false }));
   }
@@ -244,19 +244,17 @@ export function InteractiveCourseMap() {
         const pathPts = getHolePathPoints(coords);
         layer.addLayer(
           LInstance.polyline(pathPts, {
-            color: "#c89f53",
+            color: "#e7cf98",
             weight: 4,
-            dashArray: "8, 8",
-            opacity: 0.95,
+            opacity: 0.85,
           })
         );
 
-        // Animated guide arrows along each fairway segment
+        // Animated guide chevron along each fairway segment
         for (let i = 0; i < pathPts.length - 1; i++) {
           const segStart = pathPts[i];
           const segEnd = pathPts[i + 1];
-          addGuideArrow(layer, LInstance, segStart, segEnd, 0.35, "fairway", i * 0.25);
-          addGuideArrow(layer, LInstance, segStart, segEnd, 0.72, "fairway", i * 0.25 + 0.3);
+          addGuideArrow(layer, LInstance, segStart, segEnd, 0.5, "fairway", i * 0.25);
         }
 
         // Player transition journey: Green N -> Tee N+1 (or Club House after 18)
@@ -277,12 +275,12 @@ export function InteractiveCourseMap() {
         layer.addLayer(
           LInstance.polyline([greenPt, nextTarget], {
             color: "#38bdf8",
-            weight: 3,
-            dashArray: "4, 7",
-            opacity: 0.9,
+            weight: 2.5,
+            dashArray: "4, 6",
+            opacity: 0.85,
           }).bindPopup(`<strong>Trajet joueur</strong><br/>${transitionLabel}`)
         );
-        addGuideArrow(layer, LInstance, greenPt, nextTarget, 0.5, "transition", 0.15);
+        addGuideArrow(layer, LInstance, greenPt, nextTarget, 0.5, "transition", 0.2);
       }
     });
 
