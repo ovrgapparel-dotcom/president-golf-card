@@ -107,6 +107,10 @@ export function InteractiveCourseMap() {
   const [activeTab, setActiveTab] = useState<"3d" | "map">("3d");
   const [mapLayer, setMapLayer] = useState<"satellite" | "osm">("satellite");
   const [legendOpen, setLegendOpen] = useState<boolean>(false);
+  const [coordsMap, setCoordsMap] = useState<Record<number, HoleCoord>>(HOLE_COORDS);
+  const [calibrationOpen, setCalibrationOpen] = useState<boolean>(false);
+  const [calibrationTarget, setCalibrationTarget] = useState<"tee" | "green">("tee");
+  const [copiedCoords, setCopiedCoords] = useState<boolean>(false);
   const [filters, setFilters] = useState({
     departs: true,
     greens: true,
@@ -133,9 +137,15 @@ export function InteractiveCourseMap() {
   const selectedHoleRef = useRef(selectedHole);
   const filtersRef = useRef(filters);
   const playerPosRef = useRef(playerPos);
+  const coordsMapRef = useRef(coordsMap);
+  const calibrationOpenRef = useRef(calibrationOpen);
+  const calibrationTargetRef = useRef(calibrationTarget);
   selectedHoleRef.current = selectedHole;
   filtersRef.current = filters;
   playerPosRef.current = playerPos;
+  coordsMapRef.current = coordsMap;
+  calibrationOpenRef.current = calibrationOpen;
+  calibrationTargetRef.current = calibrationTarget;
 
   const currentHoleData = HOLES[selectedHole - 1];
   const model3D = getCourseModel();
@@ -172,15 +182,16 @@ export function InteractiveCourseMap() {
     LInstance: any,
     holeNum: number,
     currentFilters: typeof filters,
-    currentPlayerPos: typeof playerPos
+    currentPlayerPos: typeof playerPos,
+    currentCoords: Record<number, HoleCoord>
   ) {
     layer.clearLayers();
 
     // 1. Optional Full 1-18 Circuit Overview
     if (currentFilters.circuit) {
       for (let n = 1; n <= 18; n++) {
-        const c = HOLE_COORDS[n];
-        const nextC = n < 18 ? HOLE_COORDS[n + 1] : null;
+        const c = currentCoords[n];
+        const nextC = n < 18 ? currentCoords[n + 1] : null;
         if (n !== holeNum) {
           layer.addLayer(
             LInstance.polyline(getHolePathPoints(c), {
@@ -205,7 +216,7 @@ export function InteractiveCourseMap() {
     }
 
     // 2. Draw all Tee & Green markers + Active Hole Fairway & Transition Journey
-    Object.entries(HOLE_COORDS).forEach(([numStr, coords]) => {
+    Object.entries(currentCoords).forEach(([numStr, coords]) => {
       const n = Number(numStr);
       const isCurrent = n === holeNum;
 
@@ -261,7 +272,7 @@ export function InteractiveCourseMap() {
         // Player transition journey: Green N -> Tee N+1 (or Club House after 18)
         const nextTarget: [number, number] =
           n < 18
-            ? [HOLE_COORDS[n + 1].lat, HOLE_COORDS[n + 1].lng]
+            ? [currentCoords[n + 1].lat, currentCoords[n + 1].lng]
             : [CLUBHOUSE_COORD.lat, CLUBHOUSE_COORD.lng];
         const greenPt: [number, number] = [coords.greenLat, coords.greenLng];
         const walkDist = calculateDistanceMeters(
@@ -286,10 +297,10 @@ export function InteractiveCourseMap() {
     });
 
     // 3. Live GPS guide line + animated arrow to active hole green
-    if (currentPlayerPos && HOLE_COORDS[holeNum]) {
+    if (currentPlayerPos && currentCoords[holeNum]) {
       const targetGreen: [number, number] = [
-        HOLE_COORDS[holeNum].greenLat,
-        HOLE_COORDS[holeNum].greenLng,
+        currentCoords[holeNum].greenLat,
+        currentCoords[holeNum].greenLng,
       ];
       const playerPt: [number, number] = [currentPlayerPos.lat, currentPlayerPos.lng];
       layer.addLayer(
@@ -372,13 +383,33 @@ export function InteractiveCourseMap() {
         markersLayerRef.current = markersLayer;
         mapInstanceRef.current = map;
 
+        map.on("click", (ev: any) => {
+          if (!calibrationOpenRef.current) return;
+          const lat = Number(ev.latlng.lat.toFixed(5));
+          const lng = Number(ev.latlng.lng.toFixed(5));
+          const h = selectedHoleRef.current;
+          const tgt = calibrationTargetRef.current;
+          setCoordsMap((prev) => {
+            const cur = prev[h];
+            if (!cur) return prev;
+            return {
+              ...prev,
+              [h]:
+                tgt === "tee"
+                  ? { ...cur, lat, lng }
+                  : { ...cur, greenLat: lat, greenLng: lng },
+            };
+          });
+        });
+
         drawMapFeatures(
           map,
           markersLayer,
           L,
           selectedHoleRef.current,
           filtersRef.current,
-          playerPosRef.current
+          playerPosRef.current,
+          coordsMapRef.current
         );
       }
     }
@@ -418,11 +449,12 @@ export function InteractiveCourseMap() {
           mod.default,
           selectedHole,
           filters,
-          playerPos
+          playerPos,
+          coordsMap
         );
       }
     });
-  }, [selectedHole, filters, playerPos]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedHole, filters, playerPos, coordsMap]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleGps = () => {
     if (gpsActive) {
@@ -477,7 +509,7 @@ export function InteractiveCourseMap() {
     setWatchId(id);
   };
 
-  const activeCoords = HOLE_COORDS[selectedHole];
+  const activeCoords = coordsMap[selectedHole];
   const distanceToGreen =
     playerPos && activeCoords
       ? calculateDistanceMeters(
@@ -501,13 +533,19 @@ export function InteractiveCourseMap() {
   const targetCardinal = bearingToCardinal(targetBearingDeg);
 
   const nextTeeCoord =
-    selectedHole < 18 ? HOLE_COORDS[selectedHole + 1] : CLUBHOUSE_COORD;
+    selectedHole < 18 ? coordsMap[selectedHole + 1] : CLUBHOUSE_COORD;
   const transitionMeters = calculateDistanceMeters(
     activeCoords.greenLat,
     activeCoords.greenLng,
     nextTeeCoord.lat,
     nextTeeCoord.lng
   );
+
+  const copyCalibratedCoords = () => {
+    void navigator.clipboard?.writeText(JSON.stringify(coordsMap, null, 2));
+    setCopiedCoords(true);
+    setTimeout(() => setCopiedCoords(false), 2500);
+  };
 
   return (
     <div className="course-interactive-card">
@@ -530,6 +568,22 @@ export function InteractiveCourseMap() {
           </button>
         </div>
         <div className="view-mode-right">
+          {activeTab === "map" && (
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{
+                padding: "4px 10px",
+                fontSize: "11px",
+                marginRight: "8px",
+                borderColor: calibrationOpen ? "#c89f53" : undefined,
+                color: calibrationOpen ? "#e7cf98" : undefined,
+              }}
+              onClick={() => setCalibrationOpen((prev) => !prev)}
+            >
+              {calibrationOpen ? "✕ Fermer calibration" : "📍 Calibrer"}
+            </button>
+          )}
           <span className="badge-verified">Données officielles club</span>
         </div>
       </div>
@@ -641,6 +695,75 @@ export function InteractiveCourseMap() {
                 <span>Plan OSM</span>
               </label>
             </div>
+
+            {/* Calibration Bar (when enabled) */}
+            {calibrationOpen && (
+              <div
+                className="map-overlay-card"
+                style={{
+                  bottom: "12px",
+                  right: "12px",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: "6px",
+                  zIndex: 500,
+                  maxWidth: "290px",
+                }}
+              >
+                <span style={{ fontWeight: 700, fontSize: "11px" }}>
+                  Cliquez sur la carte pour placer :
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCalibrationTarget("tee")}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "6px",
+                    border: "1px solid #103224",
+                    background: calibrationTarget === "tee" ? "#103224" : "#fff",
+                    color: calibrationTarget === "tee" ? "#fff" : "#103224",
+                    fontWeight: 700,
+                    fontSize: "11px",
+                    cursor: "pointer",
+                  }}
+                >
+                  Départ T{selectedHole}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCalibrationTarget("green")}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "6px",
+                    border: "1px solid #238b45",
+                    background: calibrationTarget === "green" ? "#238b45" : "#fff",
+                    color: calibrationTarget === "green" ? "#fff" : "#238b45",
+                    fontWeight: 700,
+                    fontSize: "11px",
+                    cursor: "pointer",
+                  }}
+                >
+                  Green {selectedHole}
+                </button>
+                <button
+                  type="button"
+                  onClick={copyCalibratedCoords}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "6px",
+                    border: "1px solid #c89f53",
+                    background: "#c89f53",
+                    color: "#0b1c15",
+                    fontWeight: 800,
+                    fontSize: "11px",
+                    cursor: "pointer",
+                  }}
+                >
+                  {copiedCoords ? "✓ Copié !" : "📋 Copier JSON"}
+                </button>
+              </div>
+            )}
 
             {/* Navigation Compass Overlay */}
             <div className="map-overlay-card map-compass-card" aria-label="Boussole de parcours">
