@@ -36,7 +36,7 @@ const HOLE_COORDS: Record<number, HoleCoord> = {
     greenLng: -5.24911,
   },
   2: { lat: 6.79955, lng: -5.24885, greenLat: 6.79973, greenLng: -5.2478 },
-  3: { lat: 6.79882, lng: -5.24734, greenLat: 6.7970, greenLng: -5.2484 },
+  3: { lat: 6.79882, lng: -5.24734, greenLat: 6.79537, greenLng: -5.24747 },
   4: { lat: 6.79601, lng: -5.24650, greenLat: 6.7996, greenLng: -5.2474 },
   5: { lat: 6.79935, lng: -5.24729, greenLat: 6.7978, greenLng: -5.2516 },
   6: { lat: 6.79844, lng: -5.25149, greenLat: 6.7974, greenLng: -5.2523 },
