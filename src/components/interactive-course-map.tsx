@@ -109,7 +109,7 @@ export function InteractiveCourseMap() {
   const [legendOpen, setLegendOpen] = useState<boolean>(false);
   const [coordsMap, setCoordsMap] = useState<Record<number, HoleCoord>>(HOLE_COORDS);
   const [calibrationOpen, setCalibrationOpen] = useState<boolean>(false);
-  const [calibrationTarget, setCalibrationTarget] = useState<"tee" | "green">("tee");
+  const [calibrationTarget, setCalibrationTarget] = useState<"tee" | "green">("green");
   const [copiedCoords, setCopiedCoords] = useState<boolean>(false);
   const [filters, setFilters] = useState({
     departs: true,
